@@ -39,7 +39,8 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- Helper: rol del usuario actual (evita recursión en las políticas RLS).
-create or replace function public.current_role()
+-- No se llama "current_role" porque ese es un nombre reservado en Postgres.
+create or replace function public.auth_role()
 returns public.user_role
 language sql
 stable
@@ -54,7 +55,7 @@ returns boolean
 language sql
 stable
 as $$
-  select public.current_role() in ('admin', 'employee');
+  select public.auth_role() in ('admin', 'employee');
 $$;
 
 create or replace function public.is_admin()
@@ -62,7 +63,7 @@ returns boolean
 language sql
 stable
 as $$
-  select public.current_role() = 'admin';
+  select public.auth_role() = 'admin';
 $$;
 
 -- updated_at automático
