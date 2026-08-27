@@ -34,23 +34,27 @@ Estado: 🟢 hecho · 🟡 en progreso · ⚪ pendiente
 - ⚪ Instructores y horario semanal de clases
 - ⚪ Mapa 3D del local (Mapbox GL, edificio extruido, pin naranja)
 
-## Fase 4 — Membresías + PayPhone ⚪
-- 🟢 Planes con precios reales en `packages/shared` (Estudiantes $18, Básica $29.99, Premium $35.99)
-- ⚪ Migración: `plans`, `memberships`, `payments`
-- ⚪ Catálogo de planes + checkout
-- ⚪ Edge Functions: `payphone-create`, `payphone-confirm`
-- ⚪ Activación automática de membresía al pagar
-- ⚪ Redirección post-pago a `/app` con beneficios desbloqueados
-- ⚪ Ticket virtual de socio (QR, nombre, plan, vigencia)
-- ⚪ Historial de pagos (cliente) y panel de pagos (admin)
-- ⚪ PayPal como método alternativo
+## Fase 4 — Membresías + PayPhone 🟡
+- 🟢 Migración 0002: `plans`, `memberships`, `payments` + `confirm_payment()`
+- 🟢 Catálogo de planes (`/app/membresia`) + checkout (`/app/membresia/pago/[id]`)
+- 🟢 Pago simulado (modo dev) que activa la membresía al instante
+- 🟢 Activación automática: `confirm_payment` cierra planes viejos y fija vigencia
+- 🟢 Redirección post-pago a `/app?bienvenido=1` con beneficios desbloqueados
+- 🟢 Ticket virtual de socio con QR (`/app/ticket`)
+- 🟢 Historial de pagos del socio (`/app/pagos`)
+- ⚪ Edge Functions PayPhone: `payphone-create`, `payphone-confirm` (falta token/RUC)
+- ⚪ PayPal real como método alternativo
+- ⚪ Panel de pagos para admin
 
-## Fase 5 — Reservas de clases ⚪
-- ⚪ Migración: `class_types`, `class_sessions`, `bookings` + función de cupo atómica
-- ⚪ Calendario semanal de ciclismo y baloterapia con cupos en vivo (Realtime)
-- ⚪ Reservar / cancelar (valida membresía activa + cupo)
-- ⚪ Lista de asistentes y check-in (empleado)
-- ⚪ Crear/editar horario de sesiones (admin)
+## Fase 5 — Reservas de clases 🟡
+- 🟢 Migración 0002: `class_types`, `class_sessions`, `bookings` + `book_class()` atómica
+- 🟢 Seed del horario lun–sáb (ciclismo 6/18/19h, baloterapia 7/17h) 5 semanas
+- 🟢 `/app/clases`: calendario por día con cupos, reservar/cancelar, valida membresía
+- 🟢 Vista `class_sessions_with_counts` para cupos en vivo
+- ⚪ Actualización de cupos en tiempo real (Supabase Realtime)
+- ⚪ Lista de asistentes y check-in (empleado) — `/staff`
+- ⚪ Crear/editar horario de sesiones (admin) — `/admin/clases`
+- ⚪ Página `/staff/verificar` para escanear el QR del ticket
 - ⚪ Lista de espera (waitlist) opcional
 
 ## Fase 6 — Paneles completos ⚪
