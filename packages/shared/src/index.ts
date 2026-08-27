@@ -1,4 +1,5 @@
-export * from "./types.js";
+export * from "./types";
+import type { Plan, Role, ClassKind } from "./types";
 
 /** Datos fijos del negocio. */
 export const BUSINESS = {
@@ -8,14 +9,83 @@ export const BUSINESS = {
   city: "Santa Rosa",
   country: "Ecuador",
   currency: "USD",
+  instagram: "https://www.instagram.com/powerfitstarosa/",
+  instagramHandle: "@powerfitstarosa",
   // Coordenadas aproximadas de Santa Rosa; ajustar al pin exacto del local.
   coordinates: { lat: -3.4525, lng: -79.9617 },
 } as const;
 
-export const ROLE_HOME: Record<import("./types.js").Role, string> = {
+export const ROLE_HOME: Record<Role, string> = {
   admin: "/admin",
   employee: "/staff",
   client: "/app",
 };
 
-export const CLASS_KINDS = ["ciclismo", "baloterapia"] as const;
+export const CLASS_KINDS: readonly ClassKind[] = ["ciclismo", "baloterapia"];
+
+/**
+ * Planes de membresía. Al pagar cualquiera, el socio obtiene acceso al
+ * gimnasio y puede reservar clases de ciclismo y baloterapia (lun–sáb).
+ * Estos valores son la fuente de verdad hasta que se administren desde Supabase.
+ */
+export const PLANS: readonly (Plan & { slug: string; highlight?: boolean })[] = [
+  {
+    id: "plan-estudiantes",
+    slug: "estudiantes",
+    name: "Estudiantes",
+    description: "Para estudiantes con carné vigente.",
+    price_usd: 18.0,
+    duration_days: 30,
+    benefits: [
+      "Acceso completo al gimnasio",
+      "Clases de ciclismo y baloterapia incluidas",
+      "Reserva en línea de clases (lun–sáb)",
+      "Requiere carné estudiantil vigente",
+    ],
+    is_active: true,
+  },
+  {
+    id: "plan-basica",
+    slug: "basica",
+    name: "Básica",
+    description: "El plan mensual para entrenar sin límites.",
+    price_usd: 29.99,
+    duration_days: 30,
+    benefits: [
+      "Acceso completo al gimnasio",
+      "Clases de ciclismo y baloterapia incluidas",
+      "Reserva en línea de clases (lun–sáb)",
+      "Ticket virtual de socio",
+    ],
+    is_active: true,
+  },
+  {
+    id: "plan-premium",
+    slug: "premium",
+    name: "Premium",
+    description: "Todo lo de Básica, con prioridad y extras.",
+    price_usd: 35.99,
+    duration_days: 30,
+    highlight: true,
+    benefits: [
+      "Acceso completo al gimnasio",
+      "Clases de ciclismo y baloterapia incluidas",
+      "Reserva prioritaria de clases (cupos preferentes)",
+      "Ticket virtual de socio",
+      "Invitado 1 vez al mes",
+      "Evaluación física mensual",
+    ],
+    is_active: true,
+  },
+];
+
+export function findPlan(slug: string) {
+  return PLANS.find((p) => p.slug === slug);
+}
+
+export function formatUSD(amount: number): string {
+  return new Intl.NumberFormat("es-EC", {
+    style: "currency",
+    currency: "USD",
+  }).format(amount);
+}

@@ -8,19 +8,25 @@
   --background: #0a0a0a;
   --surface: #141414;
   --surface-2: #1c1c1c;
-  --border: #2a2a2a;
+  --border: #262626;
   --foreground: #f4f4f5;
   --muted: #a1a1aa;
 
   --brand: #f2681f;
   --brand-hover: #ff7a30;
   --brand-foreground: #0a0a0a;
+  --brand-glow: rgba(242, 104, 31, 0.35);
 
   --success: #22c55e;
   --danger: #ef4444;
   --warning: #f59e0b;
 
   --radius: 0.75rem;
+
+  /* Curvas de easing fuertes (Emil Kowalski / animations.dev) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
@@ -47,14 +53,57 @@
   border-color: var(--border);
 }
 
+html {
+  scroll-behavior: smooth;
+  background: var(--background);
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
 }
 
 ::selection {
   background: var(--brand);
   color: var(--brand-foreground);
+}
+
+/* Tipografía display: tracking negativo al crecer, leading apretado (Apple type) */
+.display {
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-optical-sizing: auto;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Feedback de presión en cualquier elemento interactivo */
+.pressable {
+  transition: transform 160ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pressable:hover {
+    transform: translateY(-1px);
+  }
+}
+.pressable:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .pressable,
+  .pressable:hover,
+  .pressable:active {
+    transform: none;
+  }
 }

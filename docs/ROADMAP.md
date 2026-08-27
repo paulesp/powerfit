@@ -21,16 +21,24 @@ Estado: 🟢 hecho · 🟡 en progreso · ⚪ pendiente
 - ⚪ Middleware de rutas por rol (`/admin`, `/staff`, `/app`)
 - ⚪ Layouts y navegación de cada rol
 
-## Fase 3 — Landing pública ⚪
-- ⚪ Contenido real desde Instagram
-- ⚪ Secciones: servicios, horarios, instructores, precios, contacto
+## Fase 3 — Landing pública 🟡
+- 🟢 Rediseño estilo Apple: tipografía display, materiales translúcidos
+- 🟢 Objetos de gimnasio con parallax + rotación ligados al scroll (motion)
+- 🟢 Secciones: hero, datos, clases, membresías (precios reales), ubicación, CTA
+- 🟢 Scroll-reveal con stagger, prefers-reduced-motion respetado
+- ⚪ Fotos reales desde Instagram (@powerfitstarosa)
+- ⚪ Menú móvil (hamburguesa)
+- ⚪ Instructores y horario semanal de clases
 - ⚪ Mapa 3D del local (Mapbox GL, edificio extruido, pin naranja)
 
 ## Fase 4 — Membresías + PayPhone ⚪
+- 🟢 Planes con precios reales en `packages/shared` (Estudiantes $18, Básica $29.99, Premium $35.99)
 - ⚪ Migración: `plans`, `memberships`, `payments`
 - ⚪ Catálogo de planes + checkout
 - ⚪ Edge Functions: `payphone-create`, `payphone-confirm`
 - ⚪ Activación automática de membresía al pagar
+- ⚪ Redirección post-pago a `/app` con beneficios desbloqueados
+- ⚪ Ticket virtual de socio (QR, nombre, plan, vigencia)
 - ⚪ Historial de pagos (cliente) y panel de pagos (admin)
 - ⚪ PayPal como método alternativo
 
