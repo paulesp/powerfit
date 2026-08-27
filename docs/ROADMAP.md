@@ -9,17 +9,20 @@ Estado: 🟢 hecho · 🟡 en progreso · ⚪ pendiente
 - 🟢 `packages/shared` con tipos de dominio
 - 🟢 Migración `0001` — perfiles y roles + RLS
 - 🟢 `netlify.toml`
-- ⚪ Instalar skills de diseño (`emilkowalski/skills`)
-- ⚪ Crear proyecto Supabase real y conectar env
+- 🟢 Instalar skills de diseño (`emilkowalski/skills`)
+- 🟢 Crear proyecto Supabase real y conectar env (`.env.local`)
 - ⚪ Primer deploy a Netlify
 
-## Fase 2 — Auth + roles ⚪
-- ⚪ Login correo/contraseña (registro, verificación, recuperación)
-- ⚪ Login con Google
-- ⚪ Login con Apple
-- ⚪ Cliente Supabase SSR (browser + server + middleware)
-- ⚪ Middleware de rutas por rol (`/admin`, `/staff`, `/app`)
-- ⚪ Layouts y navegación de cada rol
+## Fase 2 — Auth + roles 🟡
+- 🟢 Cliente Supabase SSR (browser + server + proxy) con llaves nuevas (sb_publishable)
+- 🟢 Login correo/contraseña (Server Actions, validación, mensajes)
+- 🟢 Botones Google y Apple (`signInWithOAuth` + `/auth/callback`)
+- 🟢 `proxy.ts` (Next 16): refresca sesión + guard optimista de rutas privadas
+- 🟢 `profiles` + RLS + trigger (script `supabase/setup.sql`)
+- 🟢 Dashboards por rol: `/app` (socio), `/staff` (empleado), `/admin` (admin)
+- ⚪ Recuperación de contraseña ("olvidé mi contraseña")
+- ⚪ Habilitar proveedores Google/Apple en el panel de Supabase (usuario)
+- ⚪ Menú móvil en la landing
 
 ## Fase 3 — Landing pública 🟡
 - 🟢 Rediseño estilo Apple: tipografía display, materiales translúcidos
