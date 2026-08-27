@@ -1,0 +1,21 @@
+{
+  "name": "powerfit",
+  "private": true,
+  "version": "0.1.0",
+  "description": "PowerFit — plataforma web y móvil del gimnasio (Santa Rosa, El Oro, Ecuador)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace apps/web",
+    "build": "npm run build --workspace apps/web",
+    "lint": "npm run lint --workspace apps/web",
+    "db:start": "npx supabase start",
+    "db:reset": "npx supabase db reset",
+    "db:diff": "npx supabase db diff"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

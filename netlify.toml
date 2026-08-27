@@ -1,0 +1,14 @@
+# Despliegue de la web (monorepo con workspaces npm)
+[build]
+  command = "npm run build --workspace @powerfit/web"
+  publish = "apps/web/.next"
+
+[build.environment]
+  NODE_VERSION = "20"
+  NPM_FLAGS = "--workspaces --include-workspace-root"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+# Las variables de entorno reales (Supabase, Mapbox, PayPhone) se configuran
+# en el panel de Netlify → Site settings → Environment variables.

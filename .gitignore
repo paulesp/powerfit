@@ -1,0 +1,38 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# builds
+.next/
+out/
+dist/
+build/
+
+# env / secrets
+.env
+.env.local
+.env*.local
+*.p8
+service-account*.json
+
+# supabase
+supabase/.branches
+supabase/.temp
+**/supabase/.env
+
+# misc
+.DS_Store
+*.pem
+.vscode/
+.idea/
+coverage/
+*.log
+npm-debug.log*
+
+# netlify
+.netlify/
+
+# expo (fase 2)
+.expo/
+*.orig.*
