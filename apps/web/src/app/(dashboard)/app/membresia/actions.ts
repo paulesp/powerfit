@@ -5,11 +5,12 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Inicia el proceso de pago de una membresía:
- * crea la membresía (pending) + el pago (pending) y lleva a la pantalla de pago.
+ * Inicia el proceso de pago de una membresía: crea la membresía (pending) +
+ * el pago (pending) vía RPC y lleva a la pantalla de pago.
  */
 export async function startMembershipCheckout(formData: FormData) {
   const planId = String(formData.get("plan_id") ?? "");
+  const provider = process.env.PAYPHONE_TOKEN ? "payphone" : "simulado";
   const supabase = await createClient();
 
   const {
@@ -17,39 +18,16 @@ export async function startMembershipCheckout(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/ingresar");
 
-  const { data: plan } = await supabase
-    .from("plans")
-    .select("id, price_usd")
-    .eq("id", planId)
-    .eq("is_active", true)
-    .maybeSingle();
+  const { data: paymentId, error } = await supabase.rpc(
+    "create_membership_checkout",
+    { p_plan_id: planId, p_provider: provider },
+  );
 
-  if (!plan) redirect("/app/membresia?error=plan");
+  if (error || !paymentId) {
+    redirect("/app/membresia?error=create");
+  }
 
-  const { data: membership, error: mErr } = await supabase
-    .from("memberships")
-    .insert({ profile_id: user.id, plan_id: plan.id, status: "pending" })
-    .select("id")
-    .single();
-
-  if (mErr || !membership) redirect("/app/membresia?error=create");
-
-  const { data: payment, error: pErr } = await supabase
-    .from("payments")
-    .insert({
-      profile_id: user.id,
-      concept: "membership",
-      reference_id: membership.id,
-      amount_usd: plan.price_usd,
-      provider: process.env.PAYPHONE_TOKEN ? "payphone" : "simulado",
-      status: "pending",
-    })
-    .select("id")
-    .single();
-
-  if (pErr || !payment) redirect("/app/membresia?error=create");
-
-  redirect(`/app/membresia/pago/${payment.id}`);
+  redirect(`/app/membresia/pago/${paymentId}`);
 }
 
 /**
@@ -66,25 +44,10 @@ export async function confirmSimulatedPayment(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/ingresar");
 
-  // Verifica que el pago sea del usuario y esté pendiente
-  const { data: payment } = await supabase
-    .from("payments")
-    .select("id, profile_id, status")
-    .eq("id", paymentId)
-    .maybeSingle();
-
-  if (!payment || payment.profile_id !== user.id) {
-    redirect("/app/membresia?error=pago");
-  }
-
-  await supabase
-    .from("payments")
-    .update({ method, provider: "simulado" })
-    .eq("id", paymentId);
-
   const { error } = await supabase.rpc("confirm_payment", {
     p_payment_id: paymentId,
     p_provider_tx: `SIM-${Date.now()}`,
+    p_method: ["card", "de_una", "paypal"].includes(method) ? method : "card",
   });
 
   if (error) redirect("/app/membresia?error=confirm");
