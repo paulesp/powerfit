@@ -13,7 +13,10 @@ export default async function TicketPage() {
   const active = membership?.status === "active";
 
   const memberNo = profile.id.replace(/-/g, "").slice(0, 8).toUpperCase();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    process.env.URL ??
+    "http://localhost:3000";
   const qrPayload = active
     ? `${siteUrl}/staff/verificar?m=${membership!.id}`
     : `${siteUrl}/app`;

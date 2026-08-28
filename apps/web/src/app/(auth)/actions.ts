@@ -7,7 +7,11 @@ import { createClient } from "@/lib/supabase/server";
 export type AuthState = { error?: string; message?: string } | null;
 
 function siteUrl() {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  return (
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    process.env.URL ?? // Netlify lo define automáticamente
+    "http://localhost:3000"
+  );
 }
 
 export async function signInAction(

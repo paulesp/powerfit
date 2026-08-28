@@ -1,14 +1,17 @@
-# Despliegue de la web (monorepo con workspaces npm)
+# Despliegue de la web (monorepo con workspaces npm).
+# La app Next.js vive en apps/web; Netlify la construye desde ahí.
 [build]
-  command = "npm run build --workspace @powerfit/web"
-  publish = "apps/web/.next"
+  base = "apps/web"
+  command = "npm run build"
+  publish = ".next"
 
 [build.environment]
   NODE_VERSION = "20"
-  NPM_FLAGS = "--workspaces --include-workspace-root"
 
-[[plugins]]
-  package = "@netlify/plugin-nextjs"
-
-# Las variables de entorno reales (Supabase, Mapbox, PayPhone) se configuran
-# en el panel de Netlify → Site settings → Environment variables.
+# El runtime de Next.js de Netlify se aplica automáticamente (OpenNext adapter).
+#
+# Variables de entorno a configurar en el panel de Netlify
+# (Site configuration -> Environment variables):
+#   NEXT_PUBLIC_SUPABASE_URL
+#   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+#   NEXT_PUBLIC_SITE_URL   -> la URL pública del sitio (p. ej. https://powerfit.netlify.app)
