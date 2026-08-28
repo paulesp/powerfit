@@ -34,7 +34,7 @@ Estado: 🟢 hecho · 🟡 en progreso · ⚪ pendiente
 - ⚪ Instructores y horario semanal de clases
 - ⚪ Mapa 3D del local (Mapbox GL, edificio extruido, pin naranja)
 
-## Fase 4 — Membresías + PayPhone 🟡
+## Fase 4 — Membresías + PayPhone 🟡 (flujo simulado probado ✅)
 - 🟢 Migración 0002: `plans`, `memberships`, `payments` + `confirm_payment()`
 - 🟢 Catálogo de planes (`/app/membresia`) + checkout (`/app/membresia/pago/[id]`)
 - 🟢 Pago simulado (modo dev) que activa la membresía al instante
@@ -46,7 +46,7 @@ Estado: 🟢 hecho · 🟡 en progreso · ⚪ pendiente
 - ⚪ PayPal real como método alternativo
 - ⚪ Panel de pagos para admin
 
-## Fase 5 — Reservas de clases 🟡
+## Fase 5 — Reservas de clases 🟡 (reservar/cancelar probado ✅)
 - 🟢 Migración 0002: `class_types`, `class_sessions`, `bookings` + `book_class()` atómica
 - 🟢 Seed del horario lun–sáb (ciclismo 6/18/19h, baloterapia 7/17h) 5 semanas
 - 🟢 `/app/clases`: calendario por día con cupos, reservar/cancelar, valida membresía
