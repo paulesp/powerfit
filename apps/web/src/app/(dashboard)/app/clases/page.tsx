@@ -113,7 +113,7 @@ export default async function ClasesPage() {
       <section className="mt-10 space-y-8">
         {[...byDay.entries()].map(([day, daySessions]) => (
           <div key={day}>
-            <h3 className="text-sm font-semibold capitalize text-foreground">
+            <h3 className="text-sm font-semibold text-foreground first-letter:uppercase">
               {dayFmt.format(new Date(daySessions[0].starts_at))}
             </h3>
             <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border">

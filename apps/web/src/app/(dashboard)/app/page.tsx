@@ -134,7 +134,7 @@ export default async function AppHome({
               <p className="mt-1 text-lg font-semibold">
                 {nextBooking.class_sessions!.class_types?.name}
               </p>
-              <p className="mt-1 text-sm capitalize text-muted">
+              <p className="mt-1 text-sm text-muted first-letter:uppercase">
                 {dtFmt.format(new Date(nextBooking.class_sessions!.starts_at))}
               </p>
               <Link
