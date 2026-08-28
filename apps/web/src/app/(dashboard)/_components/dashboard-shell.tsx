@@ -44,7 +44,7 @@ export function DashboardShell({
   return (
     <>
       <DashboardAmbient />
-      <div className="relative mx-auto flex min-h-[100svh] max-w-6xl flex-col gap-8 px-5 py-8 sm:px-8 md:flex-row md:py-12">
+      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-6xl flex-col gap-8 px-5 py-8 sm:px-8 md:flex-row md:py-12">
         <aside className="md:w-56 md:shrink-0">
           <Link href="/" className="pressable inline-block font-extrabold tracking-tight">
             POWER<span className="text-brand">FIT</span>
