@@ -10,7 +10,7 @@ import {
   useReducedMotion,
 } from "motion/react";
 
-export function Hero() {
+export function Hero({ loggedIn = false }: { loggedIn?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({
@@ -69,10 +69,10 @@ export function Hero() {
 
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
           <Link
-            href="/registro"
+            href={loggedIn ? "/app" : "/registro"}
             className="pressable rounded-full bg-brand px-7 py-3.5 font-semibold text-brand-foreground transition-colors hover:bg-brand-hover"
           >
-            Comienza aquí
+            {loggedIn ? "Ir a mi portal" : "Comienza aquí"}
           </Link>
           <Link
             href="/#membresias"

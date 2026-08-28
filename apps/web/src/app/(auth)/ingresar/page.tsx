@@ -10,7 +10,7 @@ export default async function IngresarPage({
 }: {
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
-  const { next = "/app", error } = await searchParams;
+  const { next = "/", error } = await searchParams;
 
   return (
     <div>

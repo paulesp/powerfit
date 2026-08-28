@@ -14,7 +14,7 @@ export default function RegistroPage() {
       </p>
 
       <div className="mt-7">
-        <OAuthButtons next="/app" />
+        <OAuthButtons />
       </div>
 
       <div className="my-6 flex items-center gap-3 text-xs text-muted">
@@ -22,7 +22,7 @@ export default function RegistroPage() {
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <EmailAuthForm mode="signup" next="/app" />
+      <EmailAuthForm mode="signup" />
 
       <p className="mt-6 text-sm text-muted">
         ¿Ya tienes cuenta?{" "}

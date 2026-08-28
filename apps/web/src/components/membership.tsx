@@ -3,7 +3,7 @@ import { PLANS, formatUSD } from "@powerfit/shared";
 import { cn } from "@/lib/cn";
 import { Reveal, RevealGroup } from "./reveal";
 
-export function Membership() {
+export function Membership({ loggedIn = false }: { loggedIn?: boolean }) {
   return (
     <section id="membresias" className="relative z-10 mx-auto max-w-6xl px-5 py-28 sm:px-8">
       <Reveal className="max-w-2xl">
@@ -53,7 +53,7 @@ export function Membership() {
               </ul>
 
               <Link
-                href="/registro"
+                href={loggedIn ? "/app/membresia" : "/registro"}
                 className={cn(
                   "pressable mt-8 rounded-full px-5 py-3 text-center text-sm font-semibold transition-colors",
                   plan.highlight
@@ -61,7 +61,7 @@ export function Membership() {
                     : "border border-border bg-surface-2 hover:bg-border",
                 )}
               >
-                Crear cuenta
+                {loggedIn ? `Elegir ${plan.name}` : "Crear cuenta"}
               </Link>
             </div>
           </Reveal>

@@ -40,7 +40,7 @@ const clases = [
   },
 ];
 
-export function Clases() {
+export function Clases({ loggedIn = false }: { loggedIn?: boolean }) {
   return (
     <section id="clases" className="relative z-10 mx-auto max-w-6xl px-5 py-28 sm:px-8">
       <Reveal className="max-w-2xl">
@@ -70,10 +70,10 @@ export function Clases() {
 
       <Reveal className="mt-8">
         <Link
-          href="/registro"
+          href={loggedIn ? "/app/clases" : "/registro"}
           className="pressable inline-flex rounded-full bg-brand px-6 py-3 text-sm font-semibold text-brand-foreground transition-colors hover:bg-brand-hover"
         >
-          Activa tu membresía para reservar
+          {loggedIn ? "Reservar una clase" : "Activa tu membresía para reservar"}
         </Link>
       </Reveal>
     </section>
@@ -129,7 +129,7 @@ export function Ubicacion() {
 
 /* ---------- CTA final ---------- */
 
-export function FinalCta() {
+export function FinalCta({ loggedIn = false }: { loggedIn?: boolean }) {
   return (
     <section className="relative z-10 mx-auto max-w-4xl px-5 py-32 text-center sm:px-8">
       <Reveal>
@@ -140,10 +140,10 @@ export function FinalCta() {
         </h2>
         <div className="mt-10 flex justify-center">
           <Link
-            href="/registro"
+            href={loggedIn ? "/app" : "/registro"}
             className="pressable rounded-full bg-brand px-9 py-4 text-lg font-semibold text-brand-foreground transition-colors hover:bg-brand-hover"
           >
-            Únete a PowerFit
+            {loggedIn ? "Ir a mi portal" : "Únete a PowerFit"}
           </Link>
         </div>
       </Reveal>

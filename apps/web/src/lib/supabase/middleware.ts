@@ -50,7 +50,7 @@ export async function updateSession(request: NextRequest) {
 
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = "/app";
+    url.pathname = "/";
     url.search = "";
     return NextResponse.redirect(url);
   }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export function OAuthButtons({ next = "/app" }: { next?: string }) {
+export function OAuthButtons({ next = "/" }: { next?: string }) {
   const [loading, setLoading] = useState<"google" | "apple" | null>(null);
   const [error, setError] = useState<string | null>(null);
 

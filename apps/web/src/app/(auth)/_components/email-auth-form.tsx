@@ -26,7 +26,7 @@ const field =
 
 export function EmailAuthForm({
   mode,
-  next = "/app",
+  next = "/",
 }: {
   mode: "signin" | "signup";
   next?: string;

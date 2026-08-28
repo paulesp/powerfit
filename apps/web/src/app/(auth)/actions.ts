@@ -20,7 +20,7 @@ export async function signInAction(
 ): Promise<AuthState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  const next = String(formData.get("next") ?? "/app");
+  const next = String(formData.get("next") ?? "/");
 
   if (!email || !password) {
     return { error: "Ingresa tu correo y contraseña." };
@@ -34,7 +34,7 @@ export async function signInAction(
   }
 
   revalidatePath("/", "layout");
-  redirect(next.startsWith("/") ? next : "/app");
+  redirect(next.startsWith("/") ? next : "/");
 }
 
 export async function signUpAction(
@@ -56,7 +56,7 @@ export async function signUpAction(
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent("/app")}`,
+      emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent("/")}`,
     },
   });
 
@@ -70,7 +70,7 @@ export async function signUpAction(
   // Si el proyecto NO exige confirmación por correo, ya hay sesión.
   if (data.session) {
     revalidatePath("/", "layout");
-    redirect("/app");
+    redirect("/");
   }
 
   return {
