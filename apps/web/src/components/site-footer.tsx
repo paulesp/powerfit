@@ -36,8 +36,15 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <div className="border-t border-border/60 py-6 text-center text-xs text-muted">
-        © {new Date().getFullYear()} PowerFit · Santa Rosa, El Oro, Ecuador
+      <div className="flex flex-col items-center gap-2 border-t border-border/60 py-6 text-center text-xs text-muted sm:flex-row sm:justify-center sm:gap-4">
+        <span>© {new Date().getFullYear()} PowerFit · Santa Rosa, El Oro, Ecuador</span>
+        <span className="hidden sm:inline">·</span>
+        <Link href="/privacidad" className="hover:text-foreground">
+          Política de privacidad
+        </Link>
+        <Link href="/terminos" className="hover:text-foreground">
+          Términos y condiciones
+        </Link>
       </div>
     </footer>
   );

@@ -107,3 +107,30 @@ body {
     transform: none;
   }
 }
+
+/* Páginas legales (privacidad, términos) */
+.prose-legal h1 {
+  font-size: 1.875rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.5rem;
+}
+.prose-legal h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+}
+.prose-legal p,
+.prose-legal li {
+  color: var(--muted);
+  line-height: 1.7;
+  margin-top: 0.5rem;
+}
+.prose-legal ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.prose-legal a {
+  color: var(--brand);
+}
