@@ -9,15 +9,20 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/app";
-  const redirectTo = next.startsWith("/") ? next : "/app";
+  const redirectPath = next.startsWith("/") ? next : "/app";
+
+  // En producción (Netlify) el origin de request.url puede ser interno;
+  // preferimos la URL pública configurada.
+  const base =
+    process.env.NEXT_PUBLIC_SITE_URL ?? process.env.URL ?? origin;
 
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(`${origin}${redirectTo}`);
+      return NextResponse.redirect(`${base}${redirectPath}`);
     }
   }
 
-  return NextResponse.redirect(`${origin}/ingresar?error=oauth`);
+  return NextResponse.redirect(`${base}/ingresar?error=oauth`);
 }

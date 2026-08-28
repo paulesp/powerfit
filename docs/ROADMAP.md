@@ -21,7 +21,7 @@ Estado: 🟢 hecho · 🟡 en progreso · ⚪ pendiente
 - 🟢 `profiles` + RLS + trigger (script `supabase/setup.sql`)
 - 🟢 Dashboards por rol: `/app` (socio), `/staff` (empleado), `/admin` (admin)
 - ⚪ Recuperación de contraseña ("olvidé mi contraseña")
-- ⚪ Habilitar proveedores Google/Apple en el panel de Supabase (usuario)
+- 🟡 Google/Apple: código listo; guía en docs/LOGIN_GOOGLE_APPLE.md; falta config externa
 - ⚪ Menú móvil en la landing
 
 ## Fase 3 — Landing pública 🟡
