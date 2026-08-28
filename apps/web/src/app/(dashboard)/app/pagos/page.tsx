@@ -49,6 +49,7 @@ export default async function PagosPage() {
                       day: "numeric",
                       month: "short",
                       year: "numeric",
+                      timeZone: "America/Guayaquil",
                     })}
                     {p.method ? ` · ${METHOD[p.method] ?? p.method}` : ""}
                   </p>

@@ -89,3 +89,16 @@ export function formatUSD(amount: number): string {
     currency: "USD",
   }).format(amount);
 }
+
+/** Zona horaria del negocio (Ecuador, sin horario de verano). */
+export const TIMEZONE = "America/Guayaquil";
+
+/** Fecha larga en español de Ecuador, p. ej. "26 de septiembre de 2026". */
+export function formatDateEC(value: string | Date): string {
+  return new Intl.DateTimeFormat("es-EC", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: TIMEZONE,
+  }).format(new Date(value));
+}

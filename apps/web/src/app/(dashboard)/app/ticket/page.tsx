@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import QRCode from "qrcode";
-import { BUSINESS } from "@powerfit/shared";
+import { BUSINESS, formatDateEC } from "@powerfit/shared";
 import { requireRole } from "@/lib/auth";
 import { getMyMembership } from "@/lib/data";
 
@@ -65,10 +65,7 @@ export default async function TicketPage() {
               </p>
               <p>
                 {active && membership!.ends_at
-                  ? `Hasta ${new Date(membership!.ends_at).toLocaleDateString(
-                      "es-EC",
-                      { day: "numeric", month: "long", year: "numeric" },
-                    )}`
+                  ? `Hasta ${formatDateEC(membership!.ends_at)}`
                   : "Sin membresía activa"}
               </p>
             </div>

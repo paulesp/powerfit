@@ -108,6 +108,76 @@ body {
   }
 }
 
+/* Área privada: entrada suave del contenido al navegar */
+@keyframes dashIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.dash-in {
+  animation: dashIn 420ms var(--ease-out) both;
+}
+.dash-in > * + * {
+  animation: dashIn 420ms var(--ease-out) both;
+}
+.dash-in > *:nth-child(2) { animation-delay: 60ms; }
+.dash-in > *:nth-child(3) { animation-delay: 120ms; }
+.dash-in > *:nth-child(4) { animation-delay: 180ms; }
+.dash-in > *:nth-child(5) { animation-delay: 240ms; }
+
+/* Deriva lenta y ambiental de los objetos del fondo */
+@keyframes floatSlow {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -22px, 0) rotate(6deg); }
+}
+@keyframes floatSlower {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(14px, 18px, 0) rotate(-5deg); }
+}
+.float-slow { animation: floatSlow 11s ease-in-out infinite; will-change: transform; }
+.float-slower { animation: floatSlower 15s ease-in-out infinite; will-change: transform; }
+
+/* Tarjetas del área privada: leve elevación al pasar el cursor */
+.card-hover {
+  transition:
+    transform 200ms var(--ease-out),
+    border-color 200ms var(--ease-out),
+    background-color 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .card-hover:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--brand) 35%, var(--border));
+  }
+}
+
+/* Resplandor sutil y respirante para la tarjeta de "activar membresía" */
+@keyframes ctaGlow {
+  0%, 100% { box-shadow: 0 0 40px -12px var(--brand-glow); }
+  50% { box-shadow: 0 0 60px -8px var(--brand-glow); }
+}
+.cta-glow {
+  animation: ctaGlow 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-in,
+  .dash-in > *,
+  .float-slow,
+  .float-slower,
+  .cta-glow {
+    animation: none;
+  }
+  .card-hover:hover {
+    transform: none;
+  }
+}
+
 /* Páginas legales (privacidad, términos) */
 .prose-legal h1 {
   font-size: 1.875rem;

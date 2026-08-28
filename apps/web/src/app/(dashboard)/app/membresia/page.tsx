@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { formatUSD } from "@powerfit/shared";
+import { formatUSD, formatDateEC } from "@powerfit/shared";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getMyMembership } from "@/lib/data";
@@ -54,14 +54,7 @@ export default async function MembresiaPage({
             Plan {membership.plans.name}
           </p>
           <p className="mt-1 text-sm text-muted">
-            Vence el{" "}
-            {membership.ends_at
-              ? new Date(membership.ends_at).toLocaleDateString("es-EC", {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })
-              : "—"}
+            Vence el {membership.ends_at ? formatDateEC(membership.ends_at) : "—"}
           </p>
         </div>
       )}

@@ -42,7 +42,10 @@ export type BookingRow = {
   } | null;
 };
 
-/** Membresía activa (o la más reciente) del usuario actual, con su plan. */
+/**
+ * Membresía del usuario: la activa y vigente si existe; si no, la más reciente
+ * (que puede ser `pending` de un checkout sin terminar, o `expired`).
+ */
 export async function getMyMembership(): Promise<MembershipRow | null> {
   const supabase = await createClient();
   const { data } = await supabase
@@ -51,9 +54,16 @@ export async function getMyMembership(): Promise<MembershipRow | null> {
       "id, plan_id, status, starts_at, ends_at, created_at, plans(id, name, price_usd, duration_days, benefits)",
     )
     .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return (data as unknown as MembershipRow | null) ?? null;
+    .limit(10);
+
+  const list = (data as unknown as MembershipRow[]) ?? [];
+  const now = Date.now();
+  const activeOne = list.find(
+    (m) =>
+      m.status === "active" &&
+      (!m.ends_at || new Date(m.ends_at).getTime() > now),
+  );
+  return activeOne ?? list[0] ?? null;
 }
 
 /** Próximas sesiones de clase (con cupos en vivo). */

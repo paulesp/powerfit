@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth";
+import { formatDateEC } from "@powerfit/shared";
 import { getMyMembership, getMyBookings } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Mi cuenta" };
@@ -70,7 +71,7 @@ export default async function AppHome({
 
       {/* Sin membresía: llamada a la acción destacada */}
       {!active && (
-        <div className="mt-6 overflow-hidden rounded-2xl border border-brand/50 bg-gradient-to-b from-brand/15 to-surface p-7">
+        <div className="cta-glow mt-6 overflow-hidden rounded-2xl border border-brand/50 bg-gradient-to-b from-brand/15 to-surface p-7">
           <p className="text-sm font-semibold uppercase tracking-wide text-brand">
             Activa tu membresía
           </p>
@@ -92,7 +93,7 @@ export default async function AppHome({
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {/* Membresía */}
-        <div className="rounded-2xl border border-border bg-surface p-6">
+        <div className="card-hover rounded-2xl border border-border bg-surface p-6">
           <p className="text-sm text-muted">Membresía</p>
           {active ? (
             <>
@@ -100,14 +101,7 @@ export default async function AppHome({
                 Plan {membership!.plans?.name}
               </p>
               <p className="mt-1 text-sm text-muted">
-                Vence el{" "}
-                {membership!.ends_at
-                  ? new Date(membership!.ends_at).toLocaleDateString("es-EC", {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    })
-                  : "—"}
+                Vence el {membership!.ends_at ? formatDateEC(membership!.ends_at) : "—"}
               </p>
               <Link
                 href="/app/ticket"
@@ -127,7 +121,7 @@ export default async function AppHome({
         </div>
 
         {/* Próxima clase */}
-        <div className="rounded-2xl border border-border bg-surface p-6">
+        <div className="card-hover rounded-2xl border border-border bg-surface p-6">
           <p className="text-sm text-muted">Próxima clase</p>
           {nextBooking ? (
             <>
