@@ -70,6 +70,7 @@ Estado: 🟢 hecho · 🟡 en progreso · ⚪ pendiente
 - ⚪ Notificaciones push (recordatorio de clase)
 
 ## Fase 8 — Publicación ⚪
+- ⚪ SMTP propio (Resend) + reactivar "Confirm email" en Supabase
 - ⚪ PWA de la web
 - ⚪ Build iOS (EAS) + ficha App Store
 - ⚪ Build Android (EAS) + ficha Google Play

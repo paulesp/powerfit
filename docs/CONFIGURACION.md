@@ -65,6 +65,19 @@ Necesario para el botón "Continuar con Apple" y obligatorio para publicar en la
 2. Copiar:
    - [ ] Default public token (`pk...`)
 
+## 6b. SMTP propio para correos (OBLIGATORIO antes de producción)
+
+El servicio de correo integrado de Supabase es solo para desarrollo y bloquea
+el envío si hay muchos rebotes. Para producción hay que conectar un SMTP propio:
+
+1. Crear cuenta en https://resend.com (plan gratis: 3.000 correos/mes)
+2. Verificar el dominio del gimnasio (registros DNS)
+3. Supabase → **Authentication → Emails → SMTP Settings** → activar y pegar
+   host/usuario/clave de Resend
+4. Volver a activar **"Confirm email"** en Authentication → Providers → Email
+
+Mientras tanto (desarrollo): **"Confirm email" apagado** para no enviar correos.
+
 ## 7. Netlify (hosting web) — gratis
 
 1. https://netlify.com → crear cuenta (conéctala a GitHub)
