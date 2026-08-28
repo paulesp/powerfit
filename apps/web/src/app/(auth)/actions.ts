@@ -40,7 +40,6 @@ export async function signUpAction(
   const fullName = String(formData.get("full_name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  const plan = String(formData.get("plan") ?? "");
 
   if (fullName.length < 2) return { error: "Escribe tu nombre completo." };
   if (!email.includes("@")) return { error: "Correo no válido." };
@@ -53,9 +52,7 @@ export async function signUpAction(
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(
-        plan ? `/app?plan=${plan}` : "/app",
-      )}`,
+      emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent("/app")}`,
     },
   });
 
@@ -69,7 +66,7 @@ export async function signUpAction(
   // Si el proyecto NO exige confirmación por correo, ya hay sesión.
   if (data.session) {
     revalidatePath("/", "layout");
-    redirect(plan ? `/app?plan=${plan}` : "/app");
+    redirect("/app");
   }
 
   return {

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth";
 import { getMyMembership, getMyBookings } from "@/lib/data";
 
-export const metadata: Metadata = { title: "Mi membresía" };
+export const metadata: Metadata = { title: "Mi cuenta" };
 
 const TZ = "America/Guayaquil";
 const dtFmt = new Intl.DateTimeFormat("es-EC", {
@@ -18,10 +18,10 @@ const dtFmt = new Intl.DateTimeFormat("es-EC", {
 export default async function AppHome({
   searchParams,
 }: {
-  searchParams: Promise<{ bienvenido?: string; plan?: string }>;
+  searchParams: Promise<{ bienvenido?: string }>;
 }) {
   const profile = await requireRole();
-  const { bienvenido, plan } = await searchParams;
+  const { bienvenido } = await searchParams;
 
   const [membership, bookings] = await Promise.all([
     getMyMembership(),
@@ -68,11 +68,29 @@ export default async function AppHome({
         </div>
       )}
 
-      <p className="mt-3 text-muted">
-        Aquí ves tu membresía, tus clases y tu ticket de socio.
-      </p>
+      {/* Sin membresía: llamada a la acción destacada */}
+      {!active && (
+        <div className="mt-6 overflow-hidden rounded-2xl border border-brand/50 bg-gradient-to-b from-brand/15 to-surface p-7">
+          <p className="text-sm font-semibold uppercase tracking-wide text-brand">
+            Activa tu membresía
+          </p>
+          <h2 className="mt-2 text-2xl font-bold text-balance">
+            Entrena en el gimnasio y reserva ciclismo y baloterapia
+          </h2>
+          <p className="mt-2 max-w-lg text-sm text-muted">
+            Desde $18/mes. Pago en línea con tarjeta, De Una o PayPal. Recibes tu
+            ticket de socio al instante.
+          </p>
+          <Link
+            href="/app/membresia"
+            className="pressable mt-5 inline-flex rounded-full bg-brand px-6 py-3 text-sm font-semibold text-brand-foreground transition-colors hover:bg-brand-hover"
+          >
+            Ver planes y activar
+          </Link>
+        </div>
+      )}
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {/* Membresía */}
         <div className="rounded-2xl border border-border bg-surface p-6">
           <p className="text-sm text-muted">Membresía</p>
@@ -101,12 +119,9 @@ export default async function AppHome({
           ) : (
             <>
               <p className="mt-1 text-lg font-semibold">Sin membresía activa</p>
-              <Link
-                href={plan ? `/app/membresia?plan=${plan}` : "/app/membresia"}
-                className="pressable mt-4 inline-flex rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground hover:bg-brand-hover"
-              >
-                Activar membresía
-              </Link>
+              <p className="mt-2 text-sm text-muted">
+                Aún no puedes reservar clases.
+              </p>
             </>
           )}
         </div>
@@ -120,9 +135,7 @@ export default async function AppHome({
                 {nextBooking.class_sessions!.class_types?.name}
               </p>
               <p className="mt-1 text-sm capitalize text-muted">
-                {dtFmt.format(
-                  new Date(nextBooking.class_sessions!.starts_at),
-                )}
+                {dtFmt.format(new Date(nextBooking.class_sessions!.starts_at))}
               </p>
               <Link
                 href="/app/clases"

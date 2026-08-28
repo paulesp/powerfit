@@ -53,7 +53,7 @@ export function Membership() {
               </ul>
 
               <Link
-                href={`/registro?plan=${plan.slug}`}
+                href="/registro"
                 className={cn(
                   "pressable mt-8 rounded-full px-5 py-3 text-center text-sm font-semibold transition-colors",
                   plan.highlight
@@ -61,7 +61,7 @@ export function Membership() {
                     : "border border-border bg-surface-2 hover:bg-border",
                 )}
               >
-                Elegir {plan.name}
+                Crear cuenta
               </Link>
             </div>
           </Reveal>

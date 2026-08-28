@@ -27,11 +27,9 @@ const field =
 export function EmailAuthForm({
   mode,
   next = "/app",
-  plan,
 }: {
   mode: "signin" | "signup";
   next?: string;
-  plan?: string;
 }) {
   const action = mode === "signin" ? signInAction : signUpAction;
   const [state, formAction] = useActionState<AuthState, FormData>(action, null);
@@ -66,7 +64,6 @@ export function EmailAuthForm({
         minLength={mode === "signup" ? 8 : undefined}
       />
       <input type="hidden" name="next" value={next} />
-      {plan && <input type="hidden" name="plan" value={plan} />}
 
       <SubmitButton label={mode === "signin" ? "Ingresar" : "Crear cuenta"} />
 

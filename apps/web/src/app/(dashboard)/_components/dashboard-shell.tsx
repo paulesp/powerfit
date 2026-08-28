@@ -21,6 +21,7 @@ const NAV: Record<
   ],
   admin: [
     { href: "/admin", label: "Resumen" },
+    { href: "/admin/vistas", label: "Vistas de usuario" },
     { href: "/admin/socios", label: "Socios y roles" },
     { href: "/admin/clases", label: "Clases y horario" },
     { href: "/admin/pagos", label: "Pagos" },
