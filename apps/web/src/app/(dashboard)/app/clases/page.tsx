@@ -2,163 +2,197 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth";
 import {
-  getUpcomingSessions,
   getMyBookings,
   getMyMembership,
-  type SessionRow,
+  getSeats,
+  getSessionsBetween,
 } from "@/lib/data";
-import { ReserveButton, CancelButton } from "./_components/reserve-button";
+import {
+  dayBounds,
+  dayLabel,
+  ecDateKey,
+  isDayKey,
+  longDay,
+  upcomingDayKeys,
+} from "@/lib/dates";
+import { cn } from "@/lib/cn";
+import { PageHead } from "../../_components/ui";
+import { ClassBrowser, type BrowserSession } from "./_components/class-browser";
 
 export const metadata: Metadata = { title: "Reservar clases" };
 
-const TZ = "America/Guayaquil";
-const dayFmt = new Intl.DateTimeFormat("es-EC", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  timeZone: TZ,
-});
-const timeFmt = new Intl.DateTimeFormat("es-EC", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: TZ,
-});
-
-function dayKey(iso: string) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(
-    new Date(iso),
-  );
-}
-
-export default async function ClasesPage() {
+export default async function ClasesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ dia?: string }>;
+}) {
   await requireRole();
+  const { dia } = await searchParams;
 
-  const [membership, sessions, bookings] = await Promise.all([
+  const dayKeys = upcomingDayKeys(12);
+  const selected = isDayKey(dia) && dayKeys.includes(dia) ? dia : dayKeys[0];
+
+  const now = new Date();
+  const rangeFrom = dayBounds(dayKeys[0]).from;
+  const rangeTo = dayBounds(dayKeys[dayKeys.length - 1]).to;
+
+  const [membership, weekSessions, bookings] = await Promise.all([
     getMyMembership(),
-    getUpcomingSessions(14),
+    getSessionsBetween(
+      new Date(Math.max(now.getTime(), new Date(rangeFrom).getTime())).toISOString(),
+      rangeTo,
+    ),
     getMyBookings(),
   ]);
 
-  const active = membership?.status === "active";
+  const isMember =
+    membership?.status === "active" &&
+    (!membership.ends_at || new Date(membership.ends_at) > now);
 
-  if (!active) {
-    return (
-      <div className="max-w-lg">
-        <h1 className="display text-3xl">Reservar clases</h1>
-        <p className="mt-3 text-muted">
-          Necesitas una membresía activa para reservar ciclismo y baloterapia.
-        </p>
-        <Link
-          href="/app/membresia"
-          className="pressable mt-6 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground hover:bg-brand-hover"
-        >
-          Activar membresía
-        </Link>
-      </div>
-    );
+  // Resumen por día para las pestañas.
+  const byDay = new Map<string, { classes: number; free: number }>();
+  for (const s of weekSessions) {
+    const k = ecDateKey(s.starts_at);
+    const cur = byDay.get(k) ?? { classes: 0, free: 0 };
+    cur.classes += 1;
+    cur.free += s.spots_left;
+    byDay.set(k, cur);
   }
 
-  const bookedSessionIds = new Set(
-    bookings.map((b) => b.class_sessions?.id).filter(Boolean),
+  const daySessions = weekSessions.filter((s) => ecDateKey(s.starts_at) === selected);
+  const seatLists = await Promise.all(daySessions.map((s) => getSeats(s.id)));
+
+  const myBySession = new Map(
+    bookings
+      .filter((b) => b.class_sessions)
+      .map((b) => [b.class_sessions!.id, b] as const),
   );
 
-  // Agrupa sesiones por día
-  const byDay = new Map<string, SessionRow[]>();
-  for (const s of sessions) {
-    const k = dayKey(s.starts_at);
-    if (!byDay.has(k)) byDay.set(k, []);
-    byDay.get(k)!.push(s);
-  }
+  const browserSessions: BrowserSession[] = daySessions.map((s, i) => {
+    const mine = myBySession.get(s.id);
+    return {
+      id: s.id,
+      name: s.class_name,
+      room: s.room,
+      startsAt: s.starts_at,
+      capacity: s.capacity,
+      booked: s.booked_count,
+      seats: seatLists[i].map((x) => ({ n: x.seat_number, taken: x.taken, mine: x.mine })),
+      myBookingId: mine?.id ?? null,
+      mySeat: mine?.seat_number ?? null,
+    };
+  });
+
+  const myUpcoming = bookings
+    .filter((b) => b.class_sessions)
+    .sort(
+      (a, b) =>
+        new Date(a.class_sessions!.starts_at).getTime() -
+        new Date(b.class_sessions!.starts_at).getTime(),
+    );
 
   return (
     <div>
-      <h1 className="display text-3xl">Reservar clases</h1>
-      <p className="mt-2 text-muted">
-        Ciclismo y baloterapia, de lunes a sábado. Los cupos se actualizan al
-        reservar.
-      </p>
+      <PageHead
+        title="Reservar clases"
+        sub="Elige el día, la clase y tu puesto, como en el cine. Los puestos libres se actualizan solos."
+      />
 
-      {bookings.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-            Mis próximas clases
-          </h2>
-          <ul className="mt-3 space-y-2">
-            {bookings.map((b) => (
-              <li
-                key={b.id}
-                className="flex items-center justify-between rounded-xl border border-brand/40 bg-brand/5 px-4 py-3"
-              >
-                <div>
-                  <p className="text-sm font-medium">
-                    {b.class_sessions?.class_types?.name}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {b.class_sessions &&
-                      `${dayFmt.format(
-                        new Date(b.class_sessions.starts_at),
-                      )} · ${timeFmt.format(
-                        new Date(b.class_sessions.starts_at),
-                      )}`}
-                    {b.class_sessions?.room ? ` · ${b.class_sessions.room}` : ""}
-                  </p>
-                </div>
-                <CancelButton bookingId={b.id} />
-              </li>
-            ))}
+      {!isMember && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/40 bg-brand/[0.07] p-5">
+          <div>
+            <p className="font-semibold">Primero activa tu membresía</p>
+            <p className="mt-1 max-w-xl text-sm text-muted">
+              Para reservar un puesto necesitas el plan Estudiantes, Básica o Premium.
+              Mientras tanto puedes ver el horario y cuántos puestos quedan libres.
+            </p>
+          </div>
+          <Link href="/app/membresia" className="btn-primary !px-5 !py-2.5 text-sm">
+            Ver planes
+          </Link>
+        </div>
+      )}
+
+      {myUpcoming.length > 0 && (
+        <section className="mt-6">
+          <h2 className="mono text-[11px] text-muted">mis reservas</h2>
+          <ul className="mt-3 flex flex-wrap gap-3">
+            {myUpcoming.map((b) => {
+              const cs = b.class_sessions!;
+              const k = ecDateKey(cs.starts_at);
+              const l = dayLabel(k);
+              return (
+                <li key={b.id}>
+                  <Link
+                    href={`/app/clases?dia=${k}`}
+                    className="flex items-center gap-3 rounded-xl border border-brand/40 bg-brand/[0.06] px-4 py-2.5 text-sm transition-colors [@media(hover:hover)]:hover:bg-brand/[0.12]"
+                  >
+                    <span className="mono text-brand">{b.seat_number ?? "—"}</span>
+                    <span>
+                      <span className="font-medium">{cs.class_types?.name}</span>
+                      <span className="mono ml-2 text-xs text-muted">
+                        {l.dow} {l.day} {l.month} ·{" "}
+                        {new Intl.DateTimeFormat("es-EC", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hourCycle: "h23",
+                          timeZone: "America/Guayaquil",
+                        }).format(new Date(cs.starts_at))}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
 
-      <section className="mt-10 space-y-8">
-        {[...byDay.entries()].map(([day, daySessions]) => (
-          <div key={day}>
-            <h3 className="text-sm font-semibold text-foreground first-letter:uppercase">
-              {dayFmt.format(new Date(daySessions[0].starts_at))}
-            </h3>
-            <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border">
-              {daySessions.map((s) => {
-                const reserved = bookedSessionIds.has(s.id);
-                return (
-                  <li
-                    key={s.id}
-                    className="flex items-center justify-between gap-3 bg-surface px-4 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">
-                        {timeFmt.format(new Date(s.starts_at))} · {s.class_name}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {s.room} ·{" "}
-                        {s.spots_left > 0
-                          ? `${s.spots_left} de ${s.capacity} cupos`
-                          : "lleno"}
-                      </p>
-                    </div>
-                    {reserved ? (
-                      <span className="rounded-full bg-success/15 px-3 py-1.5 text-xs font-semibold text-success">
-                        Reservado
-                      </span>
-                    ) : (
-                      <ReserveButton
-                        sessionId={s.id}
-                        full={s.spots_left <= 0}
-                      />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+      {/* Días */}
+      <nav
+        aria-label="Días con clases"
+        className="mt-8 -mx-1 flex gap-2 overflow-x-auto px-1 pb-2"
+      >
+        {dayKeys.map((k) => {
+          const l = dayLabel(k);
+          const info = byDay.get(k);
+          const on = k === selected;
+          return (
+            <Link
+              key={k}
+              href={`/app/clases?dia=${k}`}
+              scroll={false}
+              aria-current={on ? "date" : undefined}
+              className={cn(
+                "flex w-[72px] shrink-0 flex-col items-center rounded-2xl border px-2 py-3 text-center transition-[border-color,background-color,transform] duration-200 active:scale-95",
+                on
+                  ? "border-brand bg-brand text-[#0a0a0a]"
+                  : "border-border bg-surface [@media(hover:hover)]:hover:border-white/25",
+              )}
+            >
+              <span className="mono text-[11px] uppercase opacity-80">{l.dow}</span>
+              <span className="display mt-1 text-2xl tabular-nums">{l.day}</span>
+              <span className="mono text-[10px] opacity-70">{l.month}</span>
+              <span
+                className={cn(
+                  "mono mt-2 text-[10px]",
+                  on ? "text-[#0a0a0a]/80" : info?.free === 0 ? "text-danger" : "text-muted",
+                )}
+              >
+                {info ? (info.free === 0 ? "agotado" : `${info.classes} clases`) : "—"}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
 
-        {sessions.length === 0 && (
-          <p className="text-sm text-muted">
-            No hay clases programadas en los próximos días. (Si acabas de crear la
-            base de datos, corre <code>supabase/setup.sql</code>.)
-          </p>
-        )}
-      </section>
+      <p className="mt-6 text-sm text-muted first-letter:uppercase">{longDay(selected)}</p>
+
+      <ClassBrowser
+        sessions={browserSessions}
+        isMember={isMember}
+        membershipEnds={membership?.status === "active" ? membership.ends_at : null}
+      />
     </div>
   );
 }

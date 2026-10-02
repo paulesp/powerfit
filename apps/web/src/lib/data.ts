@@ -33,6 +33,7 @@ export type SessionRow = {
 export type BookingRow = {
   id: string;
   status: "booked" | "attended" | "no_show" | "cancelled";
+  seat_number: number | null;
   created_at: string;
   class_sessions: {
     id: string;
@@ -66,32 +67,13 @@ export async function getMyMembership(): Promise<MembershipRow | null> {
   return activeOne ?? list[0] ?? null;
 }
 
-/** Próximas sesiones de clase (con cupos en vivo). */
-export async function getUpcomingSessions(limitDays = 14): Promise<SessionRow[]> {
-  const supabase = await createClient();
-  const until = new Date();
-  until.setDate(until.getDate() + limitDays);
-
-  const { data } = await supabase
-    .from("class_sessions_with_counts")
-    .select(
-      "id, class_type_id, class_name, class_color, starts_at, capacity, booked_count, spots_left, room, status",
-    )
-    .eq("status", "scheduled")
-    .gt("starts_at", new Date().toISOString())
-    .lt("starts_at", until.toISOString())
-    .order("starts_at", { ascending: true });
-
-  return (data as unknown as SessionRow[]) ?? [];
-}
-
 /** Reservas activas y futuras del usuario. */
 export async function getMyBookings(): Promise<BookingRow[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("bookings")
     .select(
-      "id, status, created_at, class_sessions(id, starts_at, room, class_types(name, color))",
+      "id, status, seat_number, created_at, class_sessions(id, starts_at, room, class_types(name, color))",
     )
     .eq("status", "booked")
     .order("created_at", { ascending: false });
@@ -126,3 +108,97 @@ export type AdminMember = {
   phone: string | null;
   created_at: string;
 };
+
+
+/* ---------------------------------------------------------------
+ * Clases por día, puestos y panel del personal
+ * ------------------------------------------------------------- */
+
+export type DaySession = SessionRow & { class_type_id: string };
+
+export type Seat = { seat_number: number; taken: boolean; mine: boolean };
+
+export type RosterRow = {
+  booking_id: string;
+  seat_number: number | null;
+  status: "booked" | "attended" | "no_show" | "cancelled";
+  profile_id: string;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  plan_name: string | null;
+  membership_state: "active" | "expired" | "none";
+  membership_ends_at: string | null;
+  booked_at: string;
+};
+
+export type MemberRow = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  role: Role;
+  created_at: string;
+  plan_id: string | null;
+  plan_name: string | null;
+  membership_state: "active" | "expired" | "none";
+  membership_ends_at: string | null;
+};
+
+const SESSION_COLS =
+  "id, class_type_id, class_name, class_color, starts_at, capacity, booked_count, spots_left, room, status";
+
+/** Sesiones (no canceladas) entre dos instantes, con cupos en vivo. */
+export async function getSessionsBetween(
+  fromIso: string,
+  toIso: string,
+  includeCancelled = false,
+): Promise<DaySession[]> {
+  const supabase = await createClient();
+  let q = supabase
+    .from("class_sessions_with_counts")
+    .select(SESSION_COLS)
+    .gte("starts_at", fromIso)
+    .lt("starts_at", toIso)
+    .order("starts_at", { ascending: true });
+  if (!includeCancelled) q = q.eq("status", "scheduled");
+  const { data } = await q;
+  return (data as unknown as DaySession[]) ?? [];
+}
+
+/** Mapa de puestos de una sesión (libres / ocupados / mío). */
+export async function getSeats(sessionId: string): Promise<Seat[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("session_seats", {
+    p_session_id: sessionId,
+  });
+  return (data as Seat[]) ?? [];
+}
+
+export async function getSessionById(id: string): Promise<DaySession | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("class_sessions_with_counts")
+    .select(SESSION_COLS)
+    .eq("id", id)
+    .maybeSingle();
+  return (data as unknown as DaySession | null) ?? null;
+}
+
+/** Reservas de una clase con nombre y estado de membresía (solo personal). */
+export async function getRoster(sessionId: string): Promise<RosterRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("session_roster", {
+    p_session_id: sessionId,
+  });
+  return (data as RosterRow[]) ?? [];
+}
+
+/** Socios con su plan (solo personal). */
+export async function getMembers(search?: string): Promise<MemberRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("staff_members", {
+    p_search: search?.trim() || null,
+  });
+  return (data as MemberRow[]) ?? [];
+}

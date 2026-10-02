@@ -131,6 +131,9 @@ export default async function AppHome({
               <p className="mt-1 text-sm text-muted first-letter:uppercase">
                 {dtFmt.format(new Date(nextBooking.class_sessions!.starts_at))}
               </p>
+              {nextBooking.seat_number != null && (
+                <p className="mono mt-2 text-xs text-brand">puesto {nextBooking.seat_number}</p>
+              )}
               <Link
                 href="/app/clases"
                 className="pressable mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-surface-2"

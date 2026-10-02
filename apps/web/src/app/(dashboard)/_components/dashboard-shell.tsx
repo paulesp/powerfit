@@ -16,17 +16,18 @@ const NAV: Record<
   ],
   employee: [
     { href: "/staff", label: "Agenda del día" },
-    { href: "/staff/asistencia", label: "Asistencia" },
     { href: "/staff/socios", label: "Socios" },
+    { href: "/staff/verificar", label: "Verificar ticket" },
     { href: "/app", label: "Mi cuenta" },
   ],
   admin: [
     { href: "/admin", label: "Resumen" },
-    { href: "/admin/vistas", label: "Vistas de usuario" },
-    { href: "/admin/socios", label: "Socios y roles" },
     { href: "/admin/clases", label: "Clases y horario" },
+    { href: "/admin/socios", label: "Socios y roles" },
     { href: "/admin/pagos", label: "Pagos" },
-    { href: "/staff", label: "Vista empleado" },
+    { href: "/staff", label: "Agenda del día" },
+    { href: "/staff/verificar", label: "Verificar ticket" },
+    { href: "/admin/vistas", label: "Vistas de usuario" },
   ],
 };
 

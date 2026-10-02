@@ -6,6 +6,14 @@
 drop view   if exists public.class_sessions_with_counts cascade;
 
 drop function if exists public.book_class(uuid) cascade;
+drop function if exists public.book_class(uuid, integer) cascade;
+drop function if exists public.session_seats(uuid) cascade;
+drop function if exists public.session_roster(uuid) cascade;
+drop function if exists public.staff_members(text) cascade;
+drop function if exists public.admin_activate_membership(uuid, text, text) cascade;
+drop function if exists public.class_sessions_guard() cascade;
+drop function if exists public.create_membership_checkout(text, text) cascade;
+drop function if exists public.confirm_payment(uuid, text, text) cascade;
 drop function if exists public.cancel_booking(uuid) cascade;
 drop function if exists public.confirm_payment(uuid, text) cascade;
 drop function if exists public.has_active_membership(uuid) cascade;

@@ -13,9 +13,13 @@
     "lint": "npm run lint --workspace apps/web",
     "db:start": "npx supabase start",
     "db:reset": "npx supabase db reset",
-    "db:diff": "npx supabase db diff"
+    "db:diff": "npx supabase db diff",
+    "db:test": "node supabase/tests/migrations.test.mjs"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.8"
   }
 }

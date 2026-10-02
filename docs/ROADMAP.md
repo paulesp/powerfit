@@ -58,10 +58,13 @@ Estado: 🟢 hecho · 🟡 en progreso · ⚪ pendiente
 - ⚪ Página `/staff/verificar` para escanear el QR del ticket
 - ⚪ Lista de espera (waitlist) opcional
 
-## Fase 6 — Paneles completos ⚪
-- ⚪ Admin: usuarios, roles, reportes de ingresos y asistencia
-- ⚪ Empleado: agenda del día, asistencia, buscar socio
-- ⚪ Cliente: perfil, mi membresía, mis reservas, mis pagos
+## Fase 6 — Paneles completos 🟡
+- 🟢 Migración 0005: puestos numerados, `session_seats`, `session_roster`, `staff_members`, `admin_activate_membership`, contador de cupos corregido
+- 🟢 Cliente: semana de clases + mapa de puestos estilo cine (`/app/clases`), obligatorio tener membresía para reservar
+- 🟢 Personal: agenda del día, clase con mapa y nombres, asistencia, socios, verificar ticket (QR)
+- 🟢 Admin: resumen, clases y cupos (p. ej. 70), generar horario, socios y roles, activar plan en recepción, pagos
+- 🟢 Pruebas de base de datos (`npm run db:test`, PGlite)
+- ⚪ Probado de punta a punta contra Supabase (pendiente de aplicar 0005)
 
 ## Fase 7 — App móvil ⚪
 - ⚪ `apps/mobile` con Expo, reutilizando `packages/shared`
