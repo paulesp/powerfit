@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
+import { Cursor } from "@/components/cursor";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -10,6 +11,14 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+// Serif cursiva para el acento de los titulares (estilo editorial).
+const serif = Instrument_Serif({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  weight: "400",
+  style: "italic",
 });
 
 export const metadata: Metadata = {
@@ -29,14 +38,22 @@ export const metadata: Metadata = {
   },
 };
 
+// Si la intro ya se vio en esta sesión, la ocultamos antes del primer pintado.
+const introGuard = `try{if(sessionStorage.getItem('pf-intro'))document.documentElement.classList.add('intro-done')}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} ${serif.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: introGuard }} />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
+        <Cursor />
       </body>
     </html>
   );

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 
 const links = [
+  { href: "/#como", label: "Cómo funciona" },
   { href: "/#clases", label: "Clases" },
   { href: "/#membresias", label: "Membresías" },
   { href: "/#ubicacion", label: "Ubicación" },
@@ -29,26 +30,31 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-colors duration-300",
+        "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300",
         scrolled
-          ? "border-b border-border/70 bg-background/70 backdrop-blur-xl backdrop-saturate-150"
+          ? "border-b border-white/[0.07] bg-[#070707]/60 backdrop-blur-xl backdrop-saturate-150"
           : "border-b border-transparent bg-transparent",
       )}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link
           href="/"
-          className="pressable text-lg font-extrabold tracking-tight"
+          className="pressable flex items-center gap-2 text-[17px] font-extrabold tracking-tight"
         >
-          POWER<span className="text-brand">FIT</span>
+          <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand text-[11px] font-black italic tracking-[-0.08em] text-[#0a0a0a]">
+            PF
+          </span>
+          <span>
+            POWER<span className="text-brand">FIT</span>
+          </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-1 lg:flex">
           {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className="rounded-full px-3 py-2 text-sm text-muted transition-colors hover:text-foreground"
+              className="rounded-full px-3 py-2 text-[13px] text-muted transition-colors hover:text-foreground"
             >
               {l.label}
             </Link>
@@ -56,20 +62,24 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <span className="pill hidden xl:inline-flex">
+            <span className="pill-dot" />
+            reservas en línea
+          </span>
           {user ? (
             <>
               <Link
                 href="/app"
-                className="pressable flex items-center gap-2 rounded-full border border-border bg-surface/60 py-1 pl-1 pr-3 backdrop-blur-md transition-colors hover:bg-surface"
+                className="pressable flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3 backdrop-blur-md transition-colors hover:bg-white/[0.09]"
               >
                 <Avatar user={user} />
-                <span className="max-w-32 truncate text-sm font-medium">
+                <span className="max-w-28 truncate text-[13px] font-medium">
                   {firstName(user.name)}
                 </span>
               </Link>
               <Link
                 href="/app"
-                className="pressable rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-colors hover:bg-brand-hover"
+                className="btn-primary !px-4 !py-2 text-[13px]"
               >
                 Mi portal
               </Link>
@@ -78,14 +88,11 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
             <>
               <Link
                 href="/ingresar"
-                className="rounded-full px-3 py-2 text-sm text-muted transition-colors hover:text-foreground"
+                className="rounded-full px-3 py-2 text-[13px] text-muted transition-colors hover:text-foreground"
               >
                 Ingresar
               </Link>
-              <Link
-                href="/registro"
-                className="pressable rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-colors hover:bg-brand-hover"
-              >
+              <Link href="/registro" className="btn-primary !px-4 !py-2 text-[13px]">
                 Únete
               </Link>
             </>

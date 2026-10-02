@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LightField } from "@/components/light-field";
 
 export default function AuthLayout({
   children,
@@ -7,12 +8,7 @@ export default function AuthLayout({
 }) {
   return (
     <div className="relative flex min-h-[100svh] flex-col">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-0 h-[60vmin] w-[60vmin] -translate-x-1/2 rounded-full opacity-40 blur-[120px]"
-      >
-        <div className="h-full w-full rounded-full bg-[radial-gradient(circle,var(--brand-glow),transparent_70%)]" />
-      </div>
+      <LightField intensity={0.5} hero={false} />
 
       <header className="relative z-10 p-6">
         <Link href="/" className="font-extrabold tracking-tight">

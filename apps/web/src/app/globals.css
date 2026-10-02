@@ -5,17 +5,17 @@
   Negro base + naranja de acento. UI oscura por defecto.
 */
 :root {
-  --background: #0a0a0a;
-  --surface: #141414;
-  --surface-2: #1c1c1c;
-  --border: #262626;
+  --background: #070707;
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-2: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.09);
   --foreground: #f4f4f5;
   --muted: #a1a1aa;
 
-  --brand: #f2681f;
-  --brand-hover: #ff7a30;
+  --brand: #ff6a1a;
+  --brand-hover: #ff8340;
   --brand-foreground: #0a0a0a;
-  --brand-glow: rgba(242, 104, 31, 0.35);
+  --brand-glow: rgba(255, 106, 26, 0.38);
 
   --success: #22c55e;
   --danger: #ef4444;
@@ -45,6 +45,7 @@
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-serif);
 
   --radius-lg: var(--radius);
 }
@@ -221,4 +222,207 @@ body {
 }
 .prose-legal a {
   color: var(--brand);
+}
+
+
+/* =========================================================
+   Estilo "glass + luz" de la portada
+   ========================================================= */
+
+@layer components {
+/* Acento serif cursiva dentro de los titulares */
+.serif-accent {
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+.mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+/* Píldora de sección: punto luminoso + texto mono */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  backdrop-filter: blur(8px);
+}
+.pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--brand);
+  box-shadow: 0 0 10px 1px var(--brand);
+}
+
+/* Superficie de cristal */
+.glass {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.055),
+    rgba(255, 255, 255, 0.015)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 30px 80px -30px rgba(0, 0, 0, 0.8);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+/* Rejilla de puntos sutil */
+.dots {
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.07) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+/* Botones de la portada */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #0a0a0a;
+  font-weight: 600;
+  padding: 0.85rem 1.6rem;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12) inset,
+    0 10px 40px -10px var(--brand-glow);
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--foreground);
+  font-weight: 600;
+  padding: 0.85rem 1.6rem;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+.btn-primary:active,
+.btn-ghost:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    background: var(--brand-hover);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.2) inset,
+      0 14px 50px -8px var(--brand-glow);
+  }
+  .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.09);
+  }
+}
+}
+
+/* Grano de película muy leve sobre toda la página */
+.grain::after {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Intro: se oculta si ya se vio en la sesión */
+.intro-done .intro-overlay {
+  display: none;
+}
+
+/* Anillo del cursor */
+@media (hover: none), (pointer: coarse) {
+  .cursor-ring {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor-ring {
+    display: none;
+  }
+}
+
+/* Diagrama de flujo de la ventana de cristal */
+@keyframes nodePulse {
+  0%, 22%, 100% {
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+  }
+  8%, 14% {
+    border-color: rgba(255, 106, 26, 0.75);
+    box-shadow: 0 0 28px -4px rgba(255, 106, 26, 0.55);
+  }
+}
+.flow-node {
+  animation: nodePulse 4s ease-in-out infinite;
+}
+@keyframes flowDash {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+.flow-line {
+  stroke-dasharray: 5 7;
+  animation: flowDash 2.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-node,
+  .flow-line {
+    animation: none;
+  }
+}
+
+/* Texto negro sobre el cuadrado naranja (el acento serif hereda el color) */
+.on-brand .serif-accent {
+  color: inherit;
+}
+
+/* Pulso del pin del mapa */
+@keyframes pinPing {
+  0% { transform: scale(0.4); opacity: 0.8; }
+  80%, 100% { transform: scale(1.6); opacity: 0; }
+}
+.pin-ping {
+  animation: pinPing 2.2s var(--ease-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-ping { animation: none; opacity: 0.3; }
+}
+
+/* Las superficies del área privada son de cristal sobre la estela de luz */
+[class^="bg-surface"],
+[class*=" bg-surface"] {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }

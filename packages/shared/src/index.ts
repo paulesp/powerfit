@@ -79,6 +79,32 @@ export const PLANS: readonly (Plan & { slug: string; highlight?: boolean })[] = 
   },
 ];
 
+/**
+ * Horario semanal base de clases (lun–sáb). Misma pauta que el seed de
+ * supabase/migrations/0002; sirve para mostrarlo en la portada.
+ */
+export const SCHEDULE = {
+  days: "lun–sáb",
+  classes: [
+    {
+      kind: "ciclismo" as const,
+      name: "Ciclismo indoor",
+      times: ["06:00", "18:00", "19:00"],
+      capacity: 16,
+      minutes: 45,
+      desc: "Sesión sobre bicicleta estática, con música y ritmo guiado. Alta quema, bajo impacto.",
+    },
+    {
+      kind: "baloterapia" as const,
+      name: "Baloterapia",
+      times: ["07:00", "17:00"],
+      capacity: 12,
+      minutes: 45,
+      desc: "Entrenamiento funcional con balón medicinal: core, fuerza y coordinación en circuito.",
+    },
+  ],
+} as const;
+
 export function findPlan(slug: string) {
   return PLANS.find((p) => p.slug === slug);
 }

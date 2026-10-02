@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { SessionProfile } from "@/lib/auth";
 import { signOutAction } from "@/app/(auth)/actions";
 import { cn } from "@/lib/cn";
-import { DashboardAmbient } from "./dashboard-ambient";
+import { LightField } from "@/components/light-field";
 
 const NAV: Record<
   SessionProfile["role"],
@@ -43,7 +43,7 @@ export function DashboardShell({
 
   return (
     <>
-      <DashboardAmbient />
+      <LightField intensity={0.42} hero={false} />
       <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-6xl flex-col gap-8 px-5 py-8 sm:px-8 md:flex-row md:py-12">
         <aside className="md:w-56 md:shrink-0">
           <Link href="/" className="pressable inline-block font-extrabold tracking-tight">

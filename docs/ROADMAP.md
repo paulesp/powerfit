@@ -26,6 +26,7 @@ Estado: 🟢 hecho · 🟡 en progreso · ⚪ pendiente
 
 ## Fase 3 — Landing pública 🟡
 - 🟢 Rediseño estilo Apple: tipografía display, materiales translúcidos
+- 🟢 Rediseño "glass + luz" (ref. getlayers Relay) en naranja/negro: estela WebGL, ventana de cristal inclinada, intro con anillo, cursor, cuadrado-logo que se expande, medidor de planes arrastrable
 - 🟢 Objetos de gimnasio con parallax + rotación ligados al scroll (motion)
 - 🟢 Secciones: hero, datos, clases, membresías (precios reales), ubicación, CTA
 - 🟢 Scroll-reveal con stagger, prefers-reduced-motion respetado
