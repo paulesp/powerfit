@@ -20,7 +20,7 @@ await db.exec(`
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
   alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `);
-for (const f of ["0001_profiles_and_roles", "0002_membresias_pagos_clases", "0003_checkout_rpc", "0004_checkout_cleanup", "0005_puestos_y_personal"]) {
+for (const f of ["0001_profiles_and_roles", "0002_membresias_pagos_clases", "0003_checkout_rpc", "0004_checkout_cleanup", "0005_puestos_y_personal", "0006_cupo_por_tipo"]) {
   try { await db.exec(fs.readFileSync(MIG + f + ".sql", "utf8")); console.log("migración OK:", f); }
   catch (e) { console.log("MIGRACIÓN FALLÓ", f, e.message); process.exit(1); }
 }
@@ -111,6 +111,13 @@ await db.query("update public.memberships set ends_at = now() + interval '1 day'
 ok("no reserva una clase posterior al vencimiento", /vence antes de esa clase/.test(await as("c1", () => err(q("select * from public.book_class($1,9)", [S2.id]))) ?? ""));
 await as("admin", () => q("update public.class_sessions set status='cancelled' where id=$1", [S.id]));
 ok("cancelar la sesión cancela sus reservas", (await q("select count(*)::int n from public.bookings where session_id=$1 and status='booked'", [S.id]))[0].n === 0);
+
+console.log("\n[Cupo por tipo de clase]");
+ok("hay un cupo predeterminado por tipo", (await q("select id, default_capacity from public.class_types order by id")).map((r) => r.id + "=" + r.default_capacity).join() === "baloterapia=12,ciclismo=16");
+ok("admin cambia el cupo de ciclismo a 70", (await as("admin", () => q("update public.class_types set default_capacity=70 where id='ciclismo' returning default_capacity")))[0]?.default_capacity === 70);
+ok("socio NO puede cambiarlo", (await as("c1", () => q("update public.class_types set default_capacity=5 where id='ciclismo' returning id"))).length === 0);
+ok("empleado NO puede cambiarlo", (await as("staff", () => q("update public.class_types set default_capacity=5 where id='ciclismo' returning id"))).length === 0);
+ok("no admite 0 ni más de 500", /check/.test(await as("admin", () => err(q("update public.class_types set default_capacity=0 where id='ciclismo'"))) ?? "") && /check/.test(await as("admin", () => err(q("update public.class_types set default_capacity=501 where id='ciclismo'"))) ?? ""));
 
 console.log(`\n${pass} pasaron, ${fail} fallaron`);
 process.exit(fail ? 1 : 0);

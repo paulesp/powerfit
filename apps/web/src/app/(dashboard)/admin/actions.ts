@@ -22,15 +22,27 @@ export async function createSessionAction(formData: FormData) {
   const type = String(formData.get("class_type_id") ?? "");
   const date = String(formData.get("date") ?? "");
   const time = String(formData.get("time") ?? "");
-  const capacity = num(formData.get("capacity"));
+  const rawCap = String(formData.get("capacity") ?? "").trim();
   const room = String(formData.get("room") ?? "").trim() || null;
 
   if (!["ciclismo", "baloterapia"].includes(type)) back(formData, "err", "Elige el tipo de clase.");
   if (!isDayKey(date) || !/^\d{2}:\d{2}$/.test(time)) back(formData, "err", "Fecha u hora no válidas.");
+
+  const supabase = await createClient();
+
+  // Sin cupo escrito, se usa el predeterminado del tipo de clase.
+  let capacity = Number(rawCap);
+  if (!rawCap) {
+    const { data: t } = await supabase
+      .from("class_types")
+      .select("default_capacity")
+      .eq("id", type)
+      .maybeSingle();
+    capacity = t?.default_capacity ?? 16;
+  }
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500)
     back(formData, "err", "El cupo debe estar entre 1 y 500.");
 
-  const supabase = await createClient();
   const { error } = await supabase.from("class_sessions").insert({
     class_type_id: type,
     starts_at: ecToIso(date, time),
@@ -40,7 +52,8 @@ export async function createSessionAction(formData: FormData) {
   if (error) back(formData, "err", error.message);
 
   revalidatePath("/admin/clases");
-  back(formData, "msg", "Clase creada.");
+  revalidatePath("/app/clases");
+  back(formData, "msg", `Clase creada con ${capacity} puestos.`);
 }
 
 export async function updateSessionAction(formData: FormData) {
@@ -83,42 +96,68 @@ export async function cancelSessionAction(formData: FormData) {
   back(formData, "msg", "Clase cancelada. Se liberaron las reservas.");
 }
 
-/** Cambia el cupo de TODAS las clases futuras de un tipo (p. ej. ciclismo a 70). */
-export async function bulkCapacityAction(formData: FormData) {
+/**
+ * Define los puestos de cada tipo de clase. Se guarda como valor predeterminado
+ * (lo usan las clases nuevas) y, si se marca, se aplica a las clases futuras.
+ */
+export async function saveCapacitiesAction(formData: FormData) {
   await requireRole(["admin"]);
-  const type = String(formData.get("class_type_id") ?? "");
-  const capacity = num(formData.get("capacity"));
-  if (!["ciclismo", "baloterapia"].includes(type)) back(formData, "err", "Elige el tipo de clase.");
-  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500)
-    back(formData, "err", "El cupo debe estar entre 1 y 500.");
+  const caps: Record<string, number> = {
+    ciclismo: num(formData.get("cap_ciclismo")),
+    baloterapia: num(formData.get("cap_baloterapia")),
+  };
+  const applyFuture = formData.get("apply_future") === "on";
+  for (const c of Object.values(caps))
+    if (!Number.isInteger(c) || c < 1 || c > 500) back(formData, "err", "Los puestos deben estar entre 1 y 500.");
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("class_sessions")
-    .update({ capacity })
-    .eq("class_type_id", type)
-    .eq("status", "scheduled")
-    .gt("starts_at", new Date().toISOString())
-    .select("id");
-  if (error) back(formData, "err", error.message);
+  const names: Record<string, string> = { ciclismo: "Ciclismo", baloterapia: "Baloterapia" };
+  const parts: string[] = [];
+
+  for (const [type, capacity] of Object.entries(caps)) {
+    const { error: e1 } = await supabase
+      .from("class_types")
+      .update({ default_capacity: capacity })
+      .eq("id", type);
+    if (e1) back(formData, "err", e1.message);
+
+    if (applyFuture) {
+      const { data, error } = await supabase
+        .from("class_sessions")
+        .update({ capacity })
+        .eq("class_type_id", type)
+        .eq("status", "scheduled")
+        .gt("starts_at", new Date().toISOString())
+        .select("id");
+      if (error)
+        back(
+          formData,
+          "err",
+          `${names[type]}: ${error.message}. El valor predeterminado sí se guardó; ajusta esa clase a mano.`,
+        );
+      parts.push(`${names[type]} ${capacity} (${data?.length ?? 0} clases)`);
+    } else {
+      parts.push(`${names[type]} ${capacity}`);
+    }
+  }
 
   revalidatePath("/admin/clases");
   revalidatePath("/staff");
   revalidatePath("/app/clases");
-  back(formData, "msg", `Cupo actualizado a ${capacity} en ${data?.length ?? 0} clases futuras.`);
+  back(formData, "msg", `Puestos guardados: ${parts.join(" · ")}.`);
 }
 
 /** Genera las clases de los próximos días según el horario base (lun–sáb). */
 export async function generateSessionsAction(formData: FormData) {
   await requireRole(["admin"]);
   const days = num(formData.get("days"));
-  const capCic = num(formData.get("cap_ciclismo"));
-  const capBal = num(formData.get("cap_baloterapia"));
   if (![7, 14, 28, 42].includes(days)) back(formData, "err", "Elige cuántos días generar.");
-  for (const c of [capCic, capBal])
-    if (!Number.isInteger(c) || c < 1 || c > 500) back(formData, "err", "Cupos no válidos.");
 
-  const caps: Record<string, number> = { ciclismo: capCic, baloterapia: capBal };
+  const supabase = await createClient();
+  // Los puestos salen del valor predeterminado de cada tipo de clase.
+  const { data: types } = await supabase.from("class_types").select("id, default_capacity");
+  const caps: Record<string, number> = { ciclismo: 16, baloterapia: 12 };
+  for (const t of types ?? []) caps[t.id] = t.default_capacity;
   const now = Date.now();
   const rows: { class_type_id: string; starts_at: string; capacity: number; room: string }[] = [];
   let k = todayKey();
@@ -138,7 +177,6 @@ export async function generateSessionsAction(formData: FormData) {
     }
   }
 
-  const supabase = await createClient();
   const { data: existing } = await supabase
     .from("class_sessions")
     .select("class_type_id, starts_at")

@@ -202,3 +202,16 @@ export async function getMembers(search?: string): Promise<MemberRow[]> {
   });
   return (data as MemberRow[]) ?? [];
 }
+
+
+export type ClassTypeRow = { id: "ciclismo" | "baloterapia"; name: string; default_capacity: number };
+
+/** Tipos de clase con el cupo (puestos) predeterminado de cada uno. */
+export async function getClassTypes(): Promise<ClassTypeRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("class_types")
+    .select("id, name, default_capacity")
+    .order("id");
+  return (data as ClassTypeRow[]) ?? [];
+}

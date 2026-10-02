@@ -2,13 +2,13 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { SCHEDULE } from "@powerfit/shared";
 import { requireRole } from "@/lib/auth";
-import { getSessionsBetween } from "@/lib/data";
+import { getClassTypes, getSessionsBetween } from "@/lib/data";
 import { addDays, dayBounds, dayLabel, fmtTime, isDayKey, longDay, todayKey } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import { Flash } from "../../_components/flash";
 import { Badge, OccupancyBar, PageHead } from "../../_components/ui";
 import {
-  bulkCapacityAction,
+  saveCapacitiesAction,
   cancelSessionAction,
   createSessionAction,
   generateSessionsAction,
@@ -33,7 +33,12 @@ export default async function AdminClassesPage({
   const day = isDayKey(dia) ? dia : today;
   const strip = Array.from({ length: 14 }, (_, i) => addDays(today, i));
   const { from, to } = dayBounds(day);
-  const sessions = await getSessionsBetween(from, to, true);
+  const [sessions, types] = await Promise.all([
+    getSessionsBetween(from, to, true),
+    getClassTypes(),
+  ]);
+  const cap = (id: string, fallback: number) =>
+    types.find((t) => t.id === id)?.default_capacity ?? fallback;
   const back = `/admin/clases?dia=${day}`;
 
   return (
@@ -165,6 +170,34 @@ export default async function AdminClassesPage({
 
         {/* Herramientas */}
         <aside className="space-y-5">
+          <form action={saveCapacitiesAction} className="rounded-2xl border border-brand/40 bg-brand/[0.06] p-5">
+            <h2 className="font-semibold">Puestos por tipo de clase</h2>
+            <p className="mt-1 text-xs text-muted">
+              Cuántos puestos (bicis, lugares) tiene cada disciplina. Cámbialo cuando quieras: las
+              clases nuevas usan este número y, si lo marcas, también las que ya están creadas.
+            </p>
+            <input type="hidden" name="back" value={back} />
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div>
+                <label className={label} htmlFor="p-cic">ciclismo indoor</label>
+                <input id="p-cic" name="cap_ciclismo" type="number" min={1} max={500}
+                  defaultValue={cap("ciclismo", 16)} className={input} required />
+              </div>
+              <div>
+                <label className={label} htmlFor="p-bal">baloterapia</label>
+                <input id="p-bal" name="cap_baloterapia" type="number" min={1} max={500}
+                  defaultValue={cap("baloterapia", 12)} className={input} required />
+              </div>
+            </div>
+            <label className="mt-4 flex items-start gap-2.5 text-xs text-muted">
+              <input type="checkbox" name="apply_future" defaultChecked className="mt-0.5 accent-[var(--brand)]" />
+              Aplicar también a todas las clases futuras ya creadas (no baja de los puestos ya reservados).
+            </label>
+            <button className="btn-primary mt-4 w-full !py-2.5 text-sm" type="submit">
+              Guardar puestos
+            </button>
+          </form>
+
           <form action={createSessionAction} className="rounded-2xl border border-border bg-surface p-5">
             <h2 className="font-semibold">Nueva clase</h2>
             <input type="hidden" name="back" value={back} />
@@ -186,7 +219,7 @@ export default async function AdminClassesPage({
               </div>
               <div>
                 <label className={label} htmlFor="n-cap">puestos</label>
-                <input id="n-cap" name="capacity" type="number" min={1} max={500} defaultValue={16} className={input} required />
+                <input id="n-cap" name="capacity" type="number" min={1} max={500} placeholder="el de su tipo" className={input} />
               </div>
               <div>
                 <label className={label} htmlFor="n-room">sala</label>
@@ -198,56 +231,22 @@ export default async function AdminClassesPage({
             </button>
           </form>
 
-          <form action={bulkCapacityAction} className="rounded-2xl border border-border bg-surface p-5">
-            <h2 className="font-semibold">Cupo para todas las clases futuras</h2>
-            <p className="mt-1 text-xs text-muted">
-              Por ejemplo, poner ciclismo en 70 puestos. No baja de lo que ya esté reservado.
-            </p>
-            <input type="hidden" name="back" value={back} />
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <div>
-                <label className={label} htmlFor="b-type">tipo</label>
-                <select id="b-type" name="class_type_id" className={input} defaultValue="ciclismo">
-                  <option value="ciclismo">Ciclismo indoor</option>
-                  <option value="baloterapia">Baloterapia</option>
-                </select>
-              </div>
-              <div>
-                <label className={label} htmlFor="b-cap">puestos</label>
-                <input id="b-cap" name="capacity" type="number" min={1} max={500} defaultValue={70} className={input} required />
-              </div>
-            </div>
-            <button className="btn-ghost mt-4 w-full !py-2.5 text-sm" type="submit">
-              Aplicar a las clases futuras
-            </button>
-          </form>
-
           <form action={generateSessionsAction} className="rounded-2xl border border-border bg-surface p-5">
             <h2 className="font-semibold">Generar horario</h2>
             <p className="mt-1 text-xs text-muted">
               Crea las clases del horario base ({SCHEDULE.classes
                 .map((c) => `${c.name} ${c.times.join(", ")}`)
-                .join(" · ")}) de lunes a sábado. No duplica las que ya existan.
+                .join(" · ")}) de lunes a sábado, con los puestos de cada tipo definidos arriba. No duplica las que ya existan.
             </p>
             <input type="hidden" name="back" value={back} />
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              <div>
-                <label className={label} htmlFor="g-days">días</label>
-                <select id="g-days" name="days" className={input} defaultValue="14">
-                  <option value="7">7</option>
-                  <option value="14">14</option>
-                  <option value="28">28</option>
-                  <option value="42">42</option>
-                </select>
-              </div>
-              <div>
-                <label className={label} htmlFor="g-c">ciclismo</label>
-                <input id="g-c" name="cap_ciclismo" type="number" min={1} max={500} defaultValue={16} className={input} />
-              </div>
-              <div>
-                <label className={label} htmlFor="g-b">baloterapia</label>
-                <input id="g-b" name="cap_baloterapia" type="number" min={1} max={500} defaultValue={12} className={input} />
-              </div>
+            <div className="mt-4">
+              <label className={label} htmlFor="g-days">cuántos días hacia adelante</label>
+              <select id="g-days" name="days" className={input} defaultValue="14">
+                <option value="7">7 días</option>
+                <option value="14">14 días</option>
+                <option value="28">28 días</option>
+                <option value="42">42 días</option>
+              </select>
             </div>
             <button className="btn-ghost mt-4 w-full !py-2.5 text-sm" type="submit">
               Generar clases

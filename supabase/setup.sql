@@ -1,8 +1,8 @@
 -- ============================================================
 -- PowerFit — script COMPLETO para pegar en Supabase -> SQL Editor
--- Migraciones 0001 a 0005.
+-- Migraciones 0001 a 0006.
 -- Si YA corriste una version anterior, pega y ejecuta supabase/reset.sql primero.
--- (Si ya tienes 0001-0004 aplicadas, basta con pegar solo 0005_puestos_y_personal.sql)
+-- (Si ya tienes 0001-0004 aplicadas, basta con pegar 0005 y 0006 en ese orden)
 -- ============================================================
 
 -- PowerFit — 0001: perfiles y roles
@@ -998,6 +998,22 @@ grant execute on function public.session_seats(uuid) to authenticated, service_r
 grant execute on function public.session_roster(uuid) to authenticated, service_role;
 grant execute on function public.staff_members(text) to authenticated, service_role;
 grant execute on function public.admin_activate_membership(uuid, text, text) to authenticated, service_role;
+
+
+-- PowerFit — 0006: cupo predeterminado por tipo de clase
+-- El administrador define cuántos puestos tiene cada disciplina (p. ej. ciclismo = 70)
+-- desde la app; las clases nuevas usan ese valor y puede aplicarse a las futuras.
+
+alter table public.class_types
+  add column if not exists default_capacity integer not null default 16;
+
+alter table public.class_types drop constraint if exists class_types_default_capacity_range;
+alter table public.class_types
+  add constraint class_types_default_capacity_range check (default_capacity between 1 and 500);
+
+-- Valores iniciales = los que ya usaba el horario base (se pueden cambiar en la app).
+update public.class_types set default_capacity = 16 where id = 'ciclismo';
+update public.class_types set default_capacity = 12 where id = 'baloterapia';
 
 
 -- Perfiles para usuarios previos
