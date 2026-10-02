@@ -67,7 +67,7 @@ export async function getMyMembership(): Promise<MembershipRow | null> {
   return activeOne ?? list[0] ?? null;
 }
 
-/** Reservas activas y futuras del usuario. */
+/** Reservas activas y futuras del usuario (las clases ya pasadas no se incluyen). */
 export async function getMyBookings(): Promise<BookingRow[]> {
   const supabase = await createClient();
   const { data } = await supabase
@@ -78,7 +78,11 @@ export async function getMyBookings(): Promise<BookingRow[]> {
     .eq("status", "booked")
     .order("created_at", { ascending: false });
 
-  return (data as unknown as BookingRow[]) ?? [];
+  // Solo reservas de clases que aún no han empezado.
+  const now = Date.now();
+  return ((data as unknown as BookingRow[]) ?? []).filter(
+    (b) => b.class_sessions && new Date(b.class_sessions.starts_at).getTime() > now,
+  );
 }
 
 export type PaymentRow = {

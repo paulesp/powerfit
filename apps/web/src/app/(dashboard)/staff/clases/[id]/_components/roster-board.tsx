@@ -136,7 +136,7 @@ export function RosterBoard({
       <div className="rounded-3xl border border-border bg-surface p-5 sm:p-6">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Lista de reservas</h2>
-          <span className="mono text-[11px] text-muted">{roster.length} personas</span>
+          <span className="mono text-[11px] text-muted">{roster.length} {roster.length === 1 ? "persona" : "personas"}</span>
         </div>
 
         {roster.length === 0 ? (
