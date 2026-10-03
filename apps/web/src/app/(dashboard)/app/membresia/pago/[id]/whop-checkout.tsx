@@ -8,21 +8,26 @@ import { loadWhop } from "@whop/elements";
 /**
  * Cobro con Whop (tarjeta, Apple Pay, Google Pay, PayPal). La membresía se activa
  * con el webhook; aquí solo mostramos el cobro y esperamos la confirmación.
+ * El correo va fijo: es la pista para reconocer al socio en las renovaciones.
  */
 export function WhopCheckout({
   whopPlan,
   paymentId,
+  profileId,
+  email,
   returnUrl,
 }: {
   whopPlan: string;
   paymentId: string;
+  profileId: string;
+  email: string | null;
   returnUrl: string;
 }) {
   return (
     <div className="mt-6 rounded-2xl border border-border bg-white p-4 text-black">
       <WhopElements elements={loadWhop()}>
-        <Checkout plan={whopPlan} returnUrl={returnUrl} metadata={{ payment_id: paymentId }}>
-          <CheckoutElement />
+        <Checkout plan={whopPlan} returnUrl={returnUrl} metadata={{ payment_id: paymentId, profile_id: profileId }}>
+          <CheckoutElement buyerEmail={email ?? undefined} lockBuyerEmail={Boolean(email)} />
         </Checkout>
       </WhopElements>
     </div>

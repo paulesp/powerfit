@@ -22,6 +22,9 @@ export default async function PagoPage({
   const { status: returned } = await searchParams;
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   const { data: payment } = await supabase
     .from("payments")
     .select("id, profile_id, amount_usd, status, provider, reference_id")
@@ -71,7 +74,7 @@ export default async function PagoPage({
             {formatUSD(payment.amount_usd)}
           </span>
         </div>
-        <p className="mt-2 text-xs text-muted">Acceso por 30 días · renovable</p>
+        <p className="mt-2 text-xs text-muted">Acceso por 30 días · se renueva cada mes</p>
       </div>
 
       {whopPlan ? (
@@ -87,6 +90,8 @@ export default async function PagoPage({
             <WhopCheckout
               whopPlan={whopPlan}
               paymentId={payment.id}
+              profileId={profile.id}
+              email={user?.email ?? null}
               returnUrl={`${siteUrl()}/app/membresia/pago/${payment.id}`}
             />
           </>

@@ -20,7 +20,7 @@ await db.exec(`
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
   alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `);
-for (const f of ["0001_profiles_and_roles", "0002_membresias_pagos_clases", "0003_checkout_rpc", "0004_checkout_cleanup", "0005_puestos_y_personal", "0006_cupo_por_tipo", "0007_whop"]) {
+for (const f of ["0001_profiles_and_roles", "0002_membresias_pagos_clases", "0003_checkout_rpc", "0004_checkout_cleanup", "0005_puestos_y_personal", "0006_cupo_por_tipo", "0007_whop", "0008_whop_renovaciones"]) {
   try { await db.exec(fs.readFileSync(MIG + f + ".sql", "utf8")); console.log("migración OK:", f); }
   catch (e) { console.log("MIGRACIÓN FALLÓ", f, e.message); process.exit(1); }
 }
@@ -126,6 +126,24 @@ ok("proveedor desconocido sigue rechazado", /Proveedor no válido/.test(await as
 ok("webhook (service_role) activa y es idempotente", (await as("service", () => q("select status from public.confirm_payment($1,'pay_x','card')", [wp[0].id])))[0].status === "active"
   && (await as("service", () => q("select status from public.confirm_payment($1,'pay_x','card')", [wp[0].id])))[0].status === "active");
 ok("el pago quedó con el id de Whop", (await q("select provider_tx_id from public.payments where id=$1", [wp[0].id]))[0].provider_tx_id === "pay_x");
+
+console.log("\n[Whop: renovaciones]");
+const rp = U.c1;
+await db.query("update public.memberships set status='expired' where profile_id=$1", [rp]);
+const r1 = await as("service", () => q("select * from public.whop_activate(null,'c1@t.io','mem_1','basica','pay_a')"));
+ok("primer cobro por correo activa 30 días", r1[0].status === "active" && r1[0].whop_membership_id === "mem_1");
+const e1 = new Date(r1[0].ends_at).getTime();
+const r2 = await as("service", () => q("select * from public.whop_activate(null,null,'mem_1','basica','pay_b')"));
+ok("renovación (por id de Whop) extiende desde el vencimiento", Math.abs(new Date(r2[0].ends_at).getTime() - (e1 + 30 * 864e5)) < 5000 && r2[0].id === r1[0].id);
+const r3 = await as("service", () => q("select * from public.whop_activate(null,null,'mem_1','basica','pay_b')"));
+ok("el mismo cobro llegando dos veces no extiende de más", new Date(r3[0].ends_at).getTime() === new Date(r2[0].ends_at).getTime());
+ok("quedaron 2 pagos de Whop, sin duplicados", (await q("select count(*)::int n from public.payments where profile_id=$1 and provider='whop' and provider_tx_id in ('pay_a','pay_b')", [rp]))[0].n === 2);
+await db.query("update public.memberships set ends_at = now() - interval '5 days' where id=$1", [r1[0].id]);
+const r4 = await as("service", () => q("select * from public.whop_activate(null,null,'mem_1','basica','pay_c')"));
+ok("si ya había vencido, cuenta desde hoy", Math.abs(new Date(r4[0].ends_at).getTime() - (Date.now() + 30 * 864e5)) < 60000);
+ok("un socio NO puede llamarla", /permission denied|Solo el servidor/.test(await as("c2", () => err(q("select * from public.whop_activate(null,'c2@t.io',null,'premium','pay_z')"))) ?? ""));
+ok("anon NO puede llamarla", /permission denied|Solo el servidor/.test(await as("anon", () => err(q("select * from public.whop_activate(null,'c2@t.io',null,'premium','pay_z')"))) ?? ""));
+ok("sin socio identificable falla", /No se encontró al socio/.test(await as("service", () => err(q("select * from public.whop_activate(null,'nadie@x.io',null,'basica','pay_q')"))) ?? ""));
 
 console.log(`\n${pass} pasaron, ${fail} fallaron`);
 process.exit(fail ? 1 : 0);
