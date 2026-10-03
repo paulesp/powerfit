@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { whopPlanFor, siteUrl } from "@/lib/whop";
 import { confirmSimulatedPayment } from "../../actions";
-import { PromoField, WaitForPayment, WhopCheckout } from "./whop-checkout";
+import { WaitForPayment, WhopCheckout } from "./whop-checkout";
 
 export const metadata: Metadata = { title: "Pago" };
 
@@ -89,7 +89,6 @@ export default async function PagoPage({
                 El pago no se completó. Puedes intentarlo de nuevo.
               </p>
             ) : null}
-            <PromoField current={promoCode} />
             <WhopCheckout
               whopPlan={whopPlan}
               paymentId={payment.id}
