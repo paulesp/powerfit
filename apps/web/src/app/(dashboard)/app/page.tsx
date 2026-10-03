@@ -79,7 +79,7 @@ export default async function AppHome({
             Entrena en el gimnasio y reserva ciclismo y baloterapia
           </h2>
           <p className="mt-2 max-w-lg text-sm text-muted">
-            Desde $18/mes. Pago en línea con tarjeta, De Una o PayPal. Recibes tu
+            Desde $18/mes. Pago en línea con tarjeta, Apple Pay o Google Pay. Recibes tu
             ticket de socio al instante.
           </p>
           <Link

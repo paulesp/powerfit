@@ -10,7 +10,7 @@ import {
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 
 /**
- * Ventana de cristal inclinada con el flujo de una reserva.
+ * Ventana de cristal inclinada con el camino del socio: cuenta → plan → reserva → cupo.
  * Es una vista previa ilustrativa del sistema (no son reservas reales).
  */
 
@@ -18,11 +18,11 @@ const W = 560; // ancho de diseño en px
 
 const LOG = [
   { t: "09:41:02", a: "reserva · ciclismo 18:00", v: "cupo 15/16" },
-  { t: "09:38:57", a: "ticket QR · plan Premium", v: "emitido" },
-  { t: "09:31:14", a: "reserva · baloterapia 17:00", v: "cupo 11/12" },
-  { t: "09:27:40", a: "plan activado · Básica", v: "30 días" },
-  { t: "09:22:05", a: "reserva · ciclismo 06:00", v: "cupo 14/16" },
-  { t: "09:18:33", a: "cancelación · baloterapia 07:00", v: "cupo +1" },
+  { t: "09:38:57", a: "plan activado · Premium", v: "30 días" },
+  { t: "09:31:14", a: "cuenta creada · nuevo socio", v: "gratis" },
+  { t: "09:27:40", a: "ticket QR · plan Básica", v: "emitido" },
+  { t: "09:22:05", a: "reserva · baloterapia 17:00", v: "cupo 11/12" },
+  { t: "09:18:33", a: "plan activado · Estudiantes", v: "30 días" },
 ];
 
 export function GlassWindow() {
@@ -96,9 +96,9 @@ export function GlassWindow() {
         {/* Cabecera */}
         <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-3.5">
           <div className="flex items-center gap-4">
-            <span className="text-[13px] text-foreground/80">Reserva · hoy 18:00</span>
+            <span className="text-[13px] text-foreground/80">Tu primera clase</span>
             <span className="mono hidden rounded-md border border-white/10 px-2 py-0.5 text-[11px] text-muted sm:inline">
-              4 pasos / 1 ramal
+              4 pasos
             </span>
           </div>
           <span className="mono flex items-center gap-1.5 text-[11px] text-brand">
@@ -147,72 +147,62 @@ export function GlassWindow() {
 
 /* ---------- Diagrama de flujo (SVG + nodos) ---------- */
 
-function Node({
-  x,
-  y,
-  title,
-  sub,
-  delay,
-}: {
-  x: number;
-  y: number;
-  title: string;
-  sub: string;
-  delay: string;
-}) {
-  return (
-    <div
-      className="flow-node absolute w-[150px] rounded-xl border border-white/10 bg-[#101010]/90 px-3 py-2"
-      style={{
-        left: x,
-        top: y,
-        ...(delay === "idle" ? { animation: "none" } : { animationDelay: delay }),
-      }}
-    >
-      <p className="text-[12.5px] font-medium leading-tight">{title}</p>
-      <p className="mono mt-0.5 text-[10.5px] text-muted">{sub}</p>
-    </div>
-  );
-}
+const STEPS = [
+  { title: "Crea tu cuenta", sub: "gratis · 1 minuto" },
+  { title: "Compra un plan", sub: "desde $18 / mes" },
+  { title: "Reserva tu puesto", sub: "ciclismo · 18:00" },
+  { title: "Cupo confirmado", sub: "16 → 15 · ticket QR" },
+];
+const NODE = { w: 150, h: 52, dx: 134, dy: 54, x0: 8, y0: 14 };
 
 function Flow() {
-  const main =
-    "M158 118 C180 118,180 49,200 49 L338 49 C360 49,360 86,380 86";
+  // Escalera hacia abajo: de la base de cada paso a la izquierda del siguiente.
+  const pos = STEPS.map((_, i) => ({ x: NODE.x0 + i * NODE.dx, y: NODE.y0 + i * NODE.dy }));
+  const links = pos.slice(0, -1).map((p, i) => {
+    const n = pos[i + 1];
+    const sx = p.x + NODE.w / 2;
+    const sy = p.y + NODE.h;
+    const ex = n.x;
+    const ey = n.y + NODE.h / 2;
+    return { sx, sy, ex, ey, d: `M${sx} ${sy} C${sx} ${ey},${ex - 26} ${ey},${ex} ${ey}` };
+  });
+  const main = links.map((l) => l.d).join(" ");
   return (
     <div className="absolute inset-0">
       <svg viewBox="0 0 560 236" className="absolute inset-0 h-full w-full" fill="none">
-        <path d="M158 118 C180 118,180 49,200 49" stroke="rgba(255,255,255,0.16)" />
-        <path d="M158 118 C180 118,180 188,200 188" stroke="rgba(255,255,255,0.16)" />
-        <path d="M338 49 C360 49,360 86,380 86" stroke="rgba(255,255,255,0.16)" />
+        {links.map((l, i) => (
+          <path key={i} d={l.d} stroke="rgba(255,255,255,0.16)" />
+        ))}
         <path d={main} stroke="var(--brand)" strokeOpacity="0.55" className="flow-line" />
         <circle r="3.2" fill="#ffb27a">
-          <animateMotion dur="4s" repeatCount="indefinite" path={main} />
+          <animateMotion dur="5s" repeatCount="indefinite" path={main} />
         </circle>
         <circle r="9" fill="var(--brand)" opacity="0.28">
-          <animateMotion dur="4s" repeatCount="indefinite" path={main} />
+          <animateMotion dur="5s" repeatCount="indefinite" path={main} />
         </circle>
-        {[
-          [158, 118],
-          [200, 49],
-          [200, 188],
-          [338, 49],
-          [380, 86],
-        ].map(([cx, cy]) => (
-          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="2.6" fill="#0b0b0b" stroke="rgba(255,255,255,0.4)" />
-        ))}
+        {links.flatMap((l, i) => [
+          <circle key={`s${i}`} cx={l.sx} cy={l.sy} r="2.6" fill="#0b0b0b" stroke="rgba(255,255,255,0.4)" />,
+          <circle key={`e${i}`} cx={l.ex} cy={l.ey} r="2.6" fill="#0b0b0b" stroke="rgba(255,255,255,0.4)" />,
+        ])}
       </svg>
 
-      <span className="mono absolute left-[172px] top-[142px] rounded-md border border-white/10 bg-[#101010] px-1.5 py-0.5 text-[10px] text-muted">
-        no
-      </span>
-      <span className="mono absolute left-[346px] top-[52px] rounded-md border border-white/10 bg-[#101010] px-1.5 py-0.5 text-[10px] text-muted">
-        sí
-      </span>
-
-      <Node x={8} y={95} title="Reserva creada" sub="ciclismo · 18:00" delay="0s" />
-      <Node x={200} y={26} title="¿Plan activo?" sub="condición" delay="0.9s" />
-      <Node x={200} y={165} title="Ofrecer planes" sub="desde $18 / mes" delay="idle" />
-      <Node x={380} y={63} title="Cupo confirmado" sub="16 → 15 · ticket QR" delay="2.2s" />
+      {STEPS.map((st, i) => (
+        <div
+          key={st.title}
+          className="flow-node absolute rounded-xl border border-white/10 bg-[#101010]/90 px-3 py-2"
+          style={{
+            left: pos[i].x,
+            top: pos[i].y,
+            width: NODE.w,
+            height: NODE.h,
+            animationDelay: `${i * 1.1}s`,
+          }}
+        >
+          <p className="mono text-[9.5px] text-brand">{String(i + 1).padStart(2, "0")}</p>
+          <p className="-mt-0.5 text-[12.5px] font-medium leading-tight">{st.title}</p>
+          <p className="mono mt-0.5 text-[10px] text-muted">{st.sub}</p>
+        </div>
+      ))}
     </div>
   );
 }

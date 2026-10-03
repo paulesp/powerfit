@@ -71,7 +71,7 @@ export function PlanMeter({ loggedIn = false }: { loggedIn?: boolean }) {
       <SectionHead
         pill="membresías"
         title="Un plan. *Todo* incluido."
-        aside="Cualquier plan incluye gimnasio, ciclismo y baloterapia. Arrastra el medidor para comparar y paga en línea con tarjeta, De Una o PayPal."
+        aside="Cualquier plan incluye gimnasio, ciclismo y baloterapia. Arrastra el medidor para comparar y paga en línea con tarjeta, Apple Pay o Google Pay."
       />
 
       <Reveal className="mt-12">

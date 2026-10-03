@@ -24,8 +24,12 @@ export function WhopCheckout({
   returnUrl: string;
 }) {
   return (
-    <div className="mt-6 rounded-2xl border border-border bg-white p-4 text-black">
-      <WhopElements elements={loadWhop()}>
+    <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
+      <WhopElements
+        elements={loadWhop()}
+        locale="es"
+        appearance={{ theme: { appearance: "dark", accentColor: "orange", grayColor: "sand" } }}
+      >
         <Checkout plan={whopPlan} returnUrl={returnUrl} metadata={{ payment_id: paymentId, profile_id: profileId }}>
           <CheckoutElement buyerEmail={email ?? undefined} lockBuyerEmail={Boolean(email)} />
         </Checkout>

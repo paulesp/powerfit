@@ -27,8 +27,8 @@ export function Hero({ loggedIn = false }: { loggedIn?: boolean }) {
           <Reveal immediate delay={0.55}>
             <p className="mt-6 max-w-md text-[15px] leading-relaxed text-muted">
               PowerFit es gimnasio y club de alto rendimiento en Santa Rosa.
-              Elige tu plan, reserva ciclismo y baloterapia en segundos y entra
-              con tu ticket virtual. Sin escribir por WhatsApp.
+              Crea tu cuenta, compra tu plan, reserva ciclismo o baloterapia y recibe
+              tu cupo confirmado con ticket virtual. Sin escribir por WhatsApp.
             </p>
           </Reveal>
 
@@ -45,7 +45,7 @@ export function Hero({ loggedIn = false }: { loggedIn?: boolean }) {
 
           <Reveal immediate delay={0.85}>
             <p className="mono mt-6 text-[11.5px] text-muted/80">
-              desde $18 al mes / tarjeta, De Una o PayPal / reserva en línea
+              desde $18 al mes / tarjeta, Apple Pay o Google Pay / reserva en línea
             </p>
           </Reveal>
         </div>

@@ -30,11 +30,11 @@ export default async function Home() {
       <SiteHeader user={headerUser} />
       <main className="relative flex-1">
         <Hero loggedIn={loggedIn} />
+        <PlanMeter loggedIn={loggedIn} />
         <HowItWorks />
         <Schedule loggedIn={loggedIn} />
         <Plate />
         <Stats />
-        <PlanMeter loggedIn={loggedIn} />
         <Location />
         <FinalCta loggedIn={loggedIn} />
       </main>

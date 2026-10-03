@@ -5,9 +5,9 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 
 const links = [
+  { href: "/#membresias", label: "Membresías" },
   { href: "/#como", label: "Cómo funciona" },
   { href: "/#clases", label: "Clases" },
-  { href: "/#membresias", label: "Membresías" },
   { href: "/#ubicacion", label: "Ubicación" },
 ];
 
