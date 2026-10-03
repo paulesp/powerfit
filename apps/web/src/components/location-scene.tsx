@@ -12,7 +12,11 @@ const MAP_W = 2000;
 const MAP_H = 1346;
 const WORLD_W = 20; // ancho del suelo en unidades de escena
 const WORLD_H = (WORLD_W * MAP_H) / MAP_W;
-const BUILDING_PX = { x: 770, y: 840 };
+const BUILDING_PX = { x: 832, y: 860 };
+// El modelo mide ~28 m de huella; 0.075 lo ajusta al solar visible en el mapa.
+const MODEL_SCALE = 0.075;
+// Centro de la huella en el modelo (x este, z sur en coordenadas de three).
+const MODEL_CENTER = { x: -2.25, z: 2 };
 const STREET_SLOPE = 0.213; // 15 de Octubre sube 0.213 px por px hacia la derecha
 
 const BX = (BUILDING_PX.x / MAP_W - 0.5) * WORLD_W;
@@ -44,8 +48,10 @@ export function LocationScene({ active }: Props) {
 
     (async () => {
       let THREE: typeof import("three");
+      let GLTFLoader: typeof import("three/examples/jsm/loaders/GLTFLoader.js").GLTFLoader;
       try {
         THREE = await import("three");
+        ({ GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js"));
       } catch {
         if (!disposed) setFailed(true);
         return;
@@ -66,8 +72,8 @@ export function LocationScene({ active }: Props) {
       el.prepend(renderer.domElement);
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 80);
-      const target = new THREE.Vector3(BX, 0.45, BZ);
+      const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 90);
+      const target = new THREE.Vector3(BX, 1.45, BZ);
 
       // ─── suelo: mapa satelital oscurecido y desvanecido en los bordes ───
       const loader = new THREE.TextureLoader();
@@ -108,87 +114,42 @@ export function LocationScene({ active }: Props) {
 
       const shadowCatcher = new THREE.Mesh(
         new THREE.PlaneGeometry(WORLD_W, WORLD_H),
-        new THREE.ShadowMaterial({ opacity: 0.55 }),
+        new THREE.ShadowMaterial({ opacity: 0.3 }),
       );
       shadowCatcher.rotation.x = -Math.PI / 2;
       shadowCatcher.position.y = 0.002;
       shadowCatcher.receiveShadow = true;
       scene.add(shadowCatcher);
 
-      // ─── edificio ───
-      const windows = document.createElement("canvas");
-      windows.width = windows.height = 256;
-      const wctx = windows.getContext("2d")!;
-      wctx.fillStyle = "#0b0b0d";
-      wctx.fillRect(0, 0, 256, 256);
-      let seed = 7;
-      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 6; c++) {
-          const lit = rnd() > 0.42;
-          wctx.fillStyle = lit ? `rgba(255,${130 + Math.floor(rnd() * 60)},60,${0.75 + rnd() * 0.25})` : "#16161a";
-          wctx.fillRect(c * 42 + 8, r * 32 + 6, 28, 20);
-        }
-      }
-      const winTex = new THREE.CanvasTexture(windows);
-      winTex.colorSpace = THREE.SRGBColorSpace;
-      winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping;
-      winTex.anisotropy = 8;
-
-      const make = (w: number, h: number, d: number, x: number, z: number, repeatY: number) => {
-        const t = winTex.clone();
-        t.needsUpdate = true;
-        t.repeat.set(Math.max(1, Math.round(w * 1.4)) / 1.5, repeatY);
-        const mat = new THREE.MeshStandardMaterial({
-          color: 0x1a1a1d,
-          map: t,
-          emissive: 0xffffff,
-          emissiveMap: t,
-          emissiveIntensity: 0.55,
-          roughness: 0.35,
-          metalness: 0.45,
-        });
-        const roof = new THREE.MeshStandardMaterial({ color: 0x232326, roughness: 0.6, metalness: 0.3 });
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [mat, mat, roof, roof, mat, mat]);
-        mesh.position.set(x, h / 2, z);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        const edges = new THREE.LineSegments(
-          new THREE.EdgesGeometry(mesh.geometry),
-          new THREE.LineBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.85 }),
-        );
-        mesh.add(edges);
-        return mesh;
-      };
-
+      // ─── edificio: modelo hecho en Blender (tools/blender/build_powerfit.py) ───
+      // El modelo está en metros con el origen en el centro de la huella; se
+      // escala a unidades de escena y se gira para alinearlo con la calle.
       const building = new THREE.Group();
-      building.add(make(2.1, 0.5, 1.7, 0, 0, 1)); // podio
-      building.add(make(0.85, 1.25, 0.95, -0.55, -0.35, 2.6)); // torre izquierda
-      building.add(make(0.95, 0.95, 1.05, 0.5, -0.2, 2)); // torre derecha
-      // letrero en el podio
-      const sign = document.createElement("canvas");
-      sign.width = 512;
-      sign.height = 96;
-      const sctx = sign.getContext("2d")!;
-      sctx.fillStyle = "#ff6a1a";
-      sctx.font = "700 64px system-ui, sans-serif";
-      sctx.textAlign = "center";
-      sctx.textBaseline = "middle";
-      sctx.fillText("POWERFIT", 256, 52);
-      const signTex = new THREE.CanvasTexture(sign);
-      signTex.colorSpace = THREE.SRGBColorSpace;
-      const signMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.5, 0.28),
-        new THREE.MeshBasicMaterial({ map: signTex, transparent: true }),
-      );
-      signMesh.position.set(0, 0.28, 0.86);
-      building.add(signMesh);
-
       building.position.set(BX, 0, BZ);
       building.rotation.y = BROT;
       scene.add(building);
-
-      // halo y pulso en el suelo
+      new GLTFLoader().load(
+        "/location/powerfit.glb",
+        (gltf) => {
+          if (disposed) return;
+          const model = gltf.scene;
+          model.scale.setScalar(MODEL_SCALE);
+          model.position.set(-MODEL_CENTER.x * MODEL_SCALE, 0, -MODEL_CENTER.z * MODEL_SCALE);
+          model.traverse((o) => {
+            const m = o as import("three").Mesh;
+            if (m.isMesh) {
+              m.castShadow = true;
+              m.receiveShadow = true;
+            }
+          });
+          building.add(model);
+          setReady(true);
+          render();
+        },
+        undefined,
+        () => setFailed(true),
+      );
+            // halo y pulso en el suelo
       const glow = document.createElement("canvas");
       glow.width = glow.height = 128;
       const gctx = glow.getContext("2d")!;
@@ -215,27 +176,27 @@ export function LocationScene({ active }: Props) {
       scene.add(pulse);
 
       // luces
-      scene.add(new THREE.HemisphereLight(0xffe2cc, 0x20140c, 1.1));
-      const sun = new THREE.DirectionalLight(0xffc89a, 2.6);
-      sun.position.set(BX - 4, 6, BZ + 3);
+      scene.add(new THREE.HemisphereLight(0xfff1e0, 0x3a2a1e, 2.4));
+      const sun = new THREE.DirectionalLight(0xffe2bd, 3.4);
+      sun.position.set(BX + 7, 9, BZ + 3);
       sun.target.position.set(BX, 0, BZ);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.mapSize.set(2048, 2048);
       const sc = sun.shadow.camera;
-      sc.left = -4;
-      sc.right = 4;
-      sc.top = 4;
-      sc.bottom = -4;
+      sc.left = -6;
+      sc.right = 6;
+      sc.top = 6;
+      sc.bottom = -6;
       sc.near = 1;
-      sc.far = 20;
+      sc.far = 30;
       sun.shadow.bias = -0.0008;
       scene.add(sun, sun.target);
-      const rim = new THREE.PointLight(0xff6a1a, 14, 8);
-      rim.position.set(BX + 0.2, 1.6, BZ + 1.4);
+      const rim = new THREE.PointLight(0xff6a1a, 6, 6);
+      rim.position.set(BX + 1.6, 0.6, BZ + 0.4);
       scene.add(rim);
 
       // ─── cámara orbital ───
-      const view = { az: 0.35, pol: 1.0, radius: 6.4 };
+      const view = { az: 0.35, pol: 1.0, radius: 7.4 };
       const drag = { on: false, x: 0, y: 0, idleUntil: 0 };
       const v = new THREE.Vector3();
 
@@ -258,7 +219,7 @@ export function LocationScene({ active }: Props) {
         renderer.render(scene, camera);
         const lab = label.current;
         if (lab) {
-          v.set(BX, 1.55, BZ).project(camera);
+          v.set(BX, 3.55, BZ).project(camera);
           lab.style.transform = `translate(${((v.x + 1) / 2) * el.clientWidth}px, ${((1 - v.y) / 2) * el.clientHeight}px) translate(-50%, -100%)`;
         }
       };
@@ -269,7 +230,7 @@ export function LocationScene({ active }: Props) {
         if (!w || !h) return;
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
-        view.radius = w / h < 1 ? 8.6 : 6.4;
+        view.radius = w / h < 1 ? 10.5 : 7.4;
         camera.updateProjectionMatrix();
         render();
       };
@@ -343,7 +304,7 @@ export function LocationScene({ active }: Props) {
           const mat = m.material as import("three").Material | import("three").Material[] | undefined;
           (Array.isArray(mat) ? mat : mat ? [mat] : []).forEach((x) => x.dispose());
         });
-        [mapTex, fadeTex, winTex, signTex, glowTex].forEach((t) => t.dispose());
+        [mapTex, fadeTex, glowTex].forEach((t) => t.dispose());
         renderer.dispose();
         dom.remove();
       };

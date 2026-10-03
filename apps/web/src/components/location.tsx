@@ -9,7 +9,7 @@ export function Location() {
       <SectionHead
         pill="ubicación"
         title="Encuéntranos en *Santa Rosa*."
-        aside="Cristóbal Colón y 15 de Octubre, El Oro. Gira el mapa en 3D: el edificio que brilla en naranja es PowerFit."
+        aside="Cristóbal Colón y 15 de Octubre, El Oro. Gira nuestro edificio en 3D sobre el mapa de Santa Rosa, o míralo en la foto aérea."
       />
 
       <Reveal className="mt-12">

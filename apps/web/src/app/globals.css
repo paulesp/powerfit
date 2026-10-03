@@ -408,6 +408,18 @@ body {
   color: inherit;
 }
 
+/* Señal flotante sobre la foto aérea */
+@keyframes pfFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+.pf-float {
+  animation: pfFloat 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-float { animation: none; }
+}
+
 /* Pulso del pin del mapa */
 @keyframes pinPing {
   0% { transform: scale(0.4); opacity: 0.8; }

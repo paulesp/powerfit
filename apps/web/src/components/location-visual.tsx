@@ -6,14 +6,14 @@ import { LocationScene } from "./location-scene";
 
 type View = "3d" | "aerial";
 
-/** Contorno del edificio sobre aerial.jpg (px de la foto original 2000×1116). */
-const OUTLINE = "822,271 895,271 1077,351 1186,436 1149,722 895,755 774,666 689,605 689,351";
+/** Punto del techo del edificio sobre aerial.jpg (px de la foto original 2000×1116). */
+const ROOF = { x: 868, y: 290 };
 
 export function LocationVisual() {
   const [view, setView] = useState<View>("3d");
 
   return (
-    <div className="relative h-full min-h-[380px] w-full bg-[#0a0a0a] sm:min-h-[460px]">
+    <div className="relative h-full min-h-[460px] w-full bg-[#0a0a0a] sm:min-h-[580px]">
       <div className={clsx("absolute inset-0 transition-opacity duration-500", view === "3d" ? "opacity-100" : "pointer-events-none opacity-0")}>
         <LocationScene active={view === "3d"} />
       </div>
@@ -22,18 +22,31 @@ export function LocationVisual() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/location/aerial.jpg" alt="Vista aérea del edificio de PowerFit" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
         <svg viewBox="0 0 2000 1116" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
-          <defs>
-            <filter id="pf-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="10" />
-            </filter>
-          </defs>
-          <polygon points={OUTLINE} fill="rgba(255,106,26,0.18)" stroke="#ff6a1a" strokeWidth="14" strokeLinejoin="round" filter="url(#pf-glow)" />
-          <polygon points={OUTLINE} fill="rgba(255,106,26,0.12)" stroke="#ff8a3a" strokeWidth="4" strokeLinejoin="round" strokeDasharray="18 12" className="flow-line" />
+          <circle cx={ROOF.x} cy={ROOF.y} r="9" fill="#ff6a1a" />
+          <g className="pf-float">
+            <line x1={ROOF.x} y1={ROOF.y - 74} x2={ROOF.x} y2={ROOF.y - 8} stroke="#ff8a3a" strokeWidth="4" strokeLinecap="round" />
+            <rect x={ROOF.x - 190} y={ROOF.y - 178} width="380" height="106" rx="53" fill="rgba(10,10,10,0.78)" stroke="rgba(255,255,255,0.22)" strokeWidth="3" />
+            <path
+              transform={`translate(${ROOF.x - 140} ${ROOF.y - 156}) scale(2.6)`}
+              d="M9.5 0 1 15h7l-2 11 10-16H9z"
+              fill="#ff6a1a"
+            />
+            <text
+              x={ROOF.x - 78}
+              y={ROOF.y - 99}
+              fill="#fff"
+              fontSize="52"
+              fontWeight="700"
+              fontFamily="system-ui, -apple-system, sans-serif"
+              dominantBaseline="middle"
+            >
+              Power<tspan fill="#ff6a1a">Fit</tspan>
+            </text>
+          </g>
         </svg>
-        <span className="glass mono absolute bottom-4 left-4 rounded-full px-3 py-1.5 text-[10.5px] text-brand">PowerFit · edificio resaltado</span>
       </div>
 
-      <div className="glass absolute right-4 top-4 z-10 flex rounded-full p-1 text-xs">
+      <div className="glass absolute right-4 top-4 z-10 flex rounded-full bg-black/55 p-1 text-xs">
         {(
           [
             ["3d", "Vista 3D"],
