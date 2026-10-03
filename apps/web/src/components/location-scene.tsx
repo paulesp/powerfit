@@ -12,11 +12,11 @@ const MAP_W = 2000;
 const MAP_H = 1346;
 const WORLD_W = 20; // ancho del suelo en unidades de escena
 const WORLD_H = (WORLD_W * MAP_H) / MAP_W;
-const BUILDING_PX = { x: 832, y: 860 };
-// El modelo mide ~28 m de huella; 0.075 lo ajusta al solar visible en el mapa.
-const MODEL_SCALE = 0.075;
+const BUILDING_PX = { x: 835, y: 880 };
+// El modelo mide 30 × 21 m; en el mapa satelital eso son ~6.3 px por metro.
+const MODEL_SCALE = 0.063;
 // Centro de la huella en el modelo (x este, z sur en coordenadas de three).
-const MODEL_CENTER = { x: -2.25, z: 2 };
+const MODEL_CENTER = { x: 0, z: 0 };
 const STREET_SLOPE = 0.213; // 15 de Octubre sube 0.213 px por px hacia la derecha
 
 const BX = (BUILDING_PX.x / MAP_W - 0.5) * WORLD_W;
@@ -73,7 +73,7 @@ export function LocationScene({ active }: Props) {
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 90);
-      const target = new THREE.Vector3(BX, 1.45, BZ);
+      const target = new THREE.Vector3(BX, 0.85, BZ);
 
       // ─── suelo: mapa satelital oscurecido y desvanecido en los bordes ───
       const loader = new THREE.TextureLoader();
@@ -154,13 +154,13 @@ export function LocationScene({ active }: Props) {
       glow.width = glow.height = 128;
       const gctx = glow.getContext("2d")!;
       const gg = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-      gg.addColorStop(0, "rgba(255,106,26,0.55)");
+      gg.addColorStop(0, "rgba(255,106,26,0.32)");
       gg.addColorStop(1, "rgba(255,106,26,0)");
       gctx.fillStyle = gg;
       gctx.fillRect(0, 0, 128, 128);
       const glowTex = new THREE.CanvasTexture(glow);
       const halo = new THREE.Mesh(
-        new THREE.PlaneGeometry(5.2, 5.2),
+        new THREE.PlaneGeometry(3.6, 3.6),
         new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
       halo.rotation.x = -Math.PI / 2;
@@ -176,27 +176,24 @@ export function LocationScene({ active }: Props) {
       scene.add(pulse);
 
       // luces
-      scene.add(new THREE.HemisphereLight(0xfff1e0, 0x3a2a1e, 2.4));
-      const sun = new THREE.DirectionalLight(0xffe2bd, 3.4);
-      sun.position.set(BX + 7, 9, BZ + 3);
+      scene.add(new THREE.HemisphereLight(0xf4f8ff, 0x3a3530, 2.2));
+      const sun = new THREE.DirectionalLight(0xfff3e2, 2.6);
+      sun.position.set(BX - 4, 7, BZ + 5);
       sun.target.position.set(BX, 0, BZ);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
       const sc = sun.shadow.camera;
-      sc.left = -6;
-      sc.right = 6;
-      sc.top = 6;
-      sc.bottom = -6;
+      sc.left = -4;
+      sc.right = 4;
+      sc.top = 4;
+      sc.bottom = -4;
       sc.near = 1;
-      sc.far = 30;
+      sc.far = 20;
       sun.shadow.bias = -0.0008;
       scene.add(sun, sun.target);
-      const rim = new THREE.PointLight(0xff6a1a, 6, 6);
-      rim.position.set(BX + 1.6, 0.6, BZ + 0.4);
-      scene.add(rim);
 
       // ─── cámara orbital ───
-      const view = { az: 0.35, pol: 1.0, radius: 7.4 };
+      const view = { az: -0.65, pol: 1.0, radius: 5.8 };
       const drag = { on: false, x: 0, y: 0, idleUntil: 0 };
       const v = new THREE.Vector3();
 
@@ -214,12 +211,12 @@ export function LocationScene({ active }: Props) {
       const render = (time = performance.now()) => {
         place(time);
         const k = (time % 2400) / 2400;
-        pulse.scale.setScalar(0.5 + k * 2.2);
+        pulse.scale.setScalar(0.4 + k * 1.5);
         (pulse.material as import("three").MeshBasicMaterial).opacity = control.current.reduce ? 0.35 : 0.8 * (1 - k);
         renderer.render(scene, camera);
         const lab = label.current;
         if (lab) {
-          v.set(BX, 3.55, BZ).project(camera);
+          v.set(BX, 2.05, BZ).project(camera);
           lab.style.transform = `translate(${((v.x + 1) / 2) * el.clientWidth}px, ${((1 - v.y) / 2) * el.clientHeight}px) translate(-50%, -100%)`;
         }
       };
@@ -230,7 +227,7 @@ export function LocationScene({ active }: Props) {
         if (!w || !h) return;
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
-        view.radius = w / h < 1 ? 10.5 : 7.4;
+        view.radius = w / h < 1 ? 8.4 : 5.8;
         camera.updateProjectionMatrix();
         render();
       };
