@@ -15,11 +15,13 @@ export default async function PagoPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; promo?: string }>;
 }) {
   const profile = await requireRole();
   const { id } = await params;
-  const { status: returned } = await searchParams;
+  const { status: returned, promo } = await searchParams;
+  // Código de descuento de Whop (p. ej. para pruebas): /app/membresia/pago/<id>?promo=CODIGO
+  const promoCode = promo && /^[A-Za-z0-9_-]{3,40}$/.test(promo) ? promo : undefined;
 
   const supabase = await createClient();
   const {
@@ -92,6 +94,7 @@ export default async function PagoPage({
               paymentId={payment.id}
               profileId={profile.id}
               email={user?.email ?? null}
+              promoCode={promoCode}
               returnUrl={`${siteUrl()}/app/membresia/pago/${payment.id}`}
             />
           </>
