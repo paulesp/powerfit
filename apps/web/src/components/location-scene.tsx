@@ -4,24 +4,23 @@ import { useEffect, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 
 /**
- * Escena 3D de la ubicación: el mapa satelital como suelo y el edificio de
- * PowerFit modelado encima. Las constantes de abajo ubican y orientan el
- * edificio sobre la foto (px de map.jpg, 2000×1346); se ajustan a mano.
+ * Escena 3D de la ubicación: la foto aérea, rectificada como vista desde arriba
+ * (tools/ground/make_ground.py), hace de suelo, y el edificio de PowerFit modelado
+ * en Blender (tools/blender/build_powerfit.py) se levanta encima.
+ *
+ * El origen de la escena es el centro de la huella del edificio. El plano está
+ * alineado con los ejes: +x = este, +z = sur. El frente del edificio (portal y
+ * columnas) mira al este, a la calle junto al parque.
  */
-const MAP_W = 2000;
-const MAP_H = 1346;
-const WORLD_W = 20; // ancho del suelo en unidades de escena
-const WORLD_H = (WORLD_W * MAP_H) / MAP_W;
-const BUILDING_PX = { x: 835, y: 880 };
-// El modelo mide 30 × 21 m; en el mapa satelital eso son ~6.3 px por metro.
-const MODEL_SCALE = 0.063;
-// Centro de la huella en el modelo (x este, z sur en coordenadas de three).
-const MODEL_CENTER = { x: 0, z: 0 };
-const STREET_SLOPE = 0.213; // 15 de Octubre sube 0.213 px por px hacia la derecha
-
-const BX = (BUILDING_PX.x / MAP_W - 0.5) * WORLD_W;
-const BZ = (BUILDING_PX.y / MAP_H - 0.5) * WORLD_H;
-const BROT = Math.atan(STREET_SLOPE);
+const MODEL_SCALE = 0.07; // unidades de escena por metro (el modelo mide 30 × 21 m)
+const GROUND_PX_PER_M = 11.3; // píxeles de la textura por metro
+const GROUND_K = MODEL_SCALE / GROUND_PX_PER_M; // unidades de escena por píxel de textura
+const GROUND_SIZE = { w: 1720, h: 1700 }; // tamaño de ground.webp
+// Centro de la huella dentro de la textura (px) — se ajusta junto con make_ground.py
+const BUILDING_IN_GROUND = { x: 820, y: 900 };
+// Cámara inicial: la de la foto original (desde el sureste, mirando al noroeste)
+const START_AZ = 1.0;
+const AZ_RANGE: [number, number] = [0.05, 1.95]; // la foto solo es "verdad" desde este lado
 
 type Props = { active: boolean };
 
@@ -73,49 +72,35 @@ export function LocationScene({ active }: Props) {
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 90);
-      const target = new THREE.Vector3(BX, 0.85, BZ);
+      const target = new THREE.Vector3(0.5, 0.7, 0.7);
 
-      // ─── suelo: mapa satelital oscurecido y desvanecido en los bordes ───
-      const loader = new THREE.TextureLoader();
-      const mapTex = loader.load("/location/map.jpg", () => {
+      // ─── suelo: tu foto aérea rectificada, con desvanecido en los bordes ───
+      const groundTex = new THREE.TextureLoader().load("/location/ground.webp", () => {
         setReady(true);
         render();
       });
-      mapTex.colorSpace = THREE.SRGBColorSpace;
-      mapTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-
-      const fade = document.createElement("canvas");
-      fade.width = fade.height = 256;
-      const fctx = fade.getContext("2d")!;
-      const cx = (BUILDING_PX.x / MAP_W) * 256;
-      const cy = (BUILDING_PX.y / MAP_H) * 256;
-      const g = fctx.createRadialGradient(cx, cy, 20, cx, cy, 120);
-      g.addColorStop(0, "#fff");
-      g.addColorStop(0.55, "#bbb");
-      g.addColorStop(1, "#000");
-      fctx.fillStyle = "#000";
-      fctx.fillRect(0, 0, 256, 256);
-      fctx.fillStyle = g;
-      fctx.fillRect(0, 0, 256, 256);
-      const fadeTex = new THREE.CanvasTexture(fade);
+      groundTex.colorSpace = THREE.SRGBColorSpace;
+      groundTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const gw = GROUND_SIZE.w * GROUND_K;
+      const gh = GROUND_SIZE.h * GROUND_K;
+      // desfase entre el centro de la textura y el centro del edificio
+      const gx = (GROUND_SIZE.w / 2 - BUILDING_IN_GROUND.x) * GROUND_K;
+      const gz = (GROUND_SIZE.h / 2 - BUILDING_IN_GROUND.y) * GROUND_K;
 
       const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(WORLD_W, WORLD_H),
-        new THREE.MeshBasicMaterial({
-          map: mapTex,
-          alphaMap: fadeTex,
-          transparent: true,
-          color: new THREE.Color(0.62, 0.58, 0.55),
-          depthWrite: false,
-        }),
+        new THREE.PlaneGeometry(gw, gh),
+        new THREE.MeshBasicMaterial({ map: groundTex, transparent: true, color: new THREE.Color(0.92, 0.92, 0.92), depthWrite: false }),
       );
       ground.rotation.x = -Math.PI / 2;
+      ground.position.set(gx, 0, gz);
+      ground.renderOrder = -2; // primero: la sombra y el halo se pintan encima
       scene.add(ground);
 
       const shadowCatcher = new THREE.Mesh(
-        new THREE.PlaneGeometry(WORLD_W, WORLD_H),
-        new THREE.ShadowMaterial({ opacity: 0.3 }),
+        new THREE.PlaneGeometry(10, 10),
+        new THREE.ShadowMaterial({ opacity: 0.35, depthWrite: false }),
       );
+      shadowCatcher.renderOrder = -1;
       shadowCatcher.rotation.x = -Math.PI / 2;
       shadowCatcher.position.y = 0.002;
       shadowCatcher.receiveShadow = true;
@@ -123,10 +108,10 @@ export function LocationScene({ active }: Props) {
 
       // ─── edificio: modelo hecho en Blender (tools/blender/build_powerfit.py) ───
       // El modelo está en metros con el origen en el centro de la huella; se
-      // escala a unidades de escena y se gira para alinearlo con la calle.
+      // escala a unidades de escena. En el modelo el frente mira al sur (+z); se
+      // gira 90° para que mire al este, a la calle.
       const building = new THREE.Group();
-      building.position.set(BX, 0, BZ);
-      building.rotation.y = BROT;
+      building.rotation.y = Math.PI / 2;
       scene.add(building);
       new GLTFLoader().load(
         "/location/powerfit.glb",
@@ -134,7 +119,6 @@ export function LocationScene({ active }: Props) {
           if (disposed) return;
           const model = gltf.scene;
           model.scale.setScalar(MODEL_SCALE);
-          model.position.set(-MODEL_CENTER.x * MODEL_SCALE, 0, -MODEL_CENTER.z * MODEL_SCALE);
           model.traverse((o) => {
             const m = o as import("three").Mesh;
             if (m.isMesh) {
@@ -149,7 +133,7 @@ export function LocationScene({ active }: Props) {
         undefined,
         () => setFailed(true),
       );
-            // halo y pulso en el suelo
+      // halo y pulso en el suelo
       const glow = document.createElement("canvas");
       glow.width = glow.height = 128;
       const gctx = glow.getContext("2d")!;
@@ -160,11 +144,11 @@ export function LocationScene({ active }: Props) {
       gctx.fillRect(0, 0, 128, 128);
       const glowTex = new THREE.CanvasTexture(glow);
       const halo = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.6, 3.6),
+        new THREE.PlaneGeometry(4.2, 4.2),
         new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
       halo.rotation.x = -Math.PI / 2;
-      halo.position.set(BX, 0.01, BZ);
+      halo.position.set(0, 0.01, 0);
       scene.add(halo);
 
       const pulse = new THREE.Mesh(
@@ -172,14 +156,14 @@ export function LocationScene({ active }: Props) {
         new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
       );
       pulse.rotation.x = -Math.PI / 2;
-      pulse.position.set(BX, 0.02, BZ);
+      pulse.position.set(0, 0.02, 0);
       scene.add(pulse);
 
       // luces
       scene.add(new THREE.HemisphereLight(0xf4f8ff, 0x3a3530, 2.2));
       const sun = new THREE.DirectionalLight(0xfff3e2, 2.6);
-      sun.position.set(BX - 4, 7, BZ + 5);
-      sun.target.position.set(BX, 0, BZ);
+      sun.position.set(4, 7, 4);
+      sun.target.position.set(0, 0, 0);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
       const sc = sun.shadow.camera;
@@ -193,13 +177,13 @@ export function LocationScene({ active }: Props) {
       scene.add(sun, sun.target);
 
       // ─── cámara orbital ───
-      const view = { az: -0.65, pol: 1.0, radius: 5.8 };
+      const view = { az: START_AZ, pol: 1.05, radius: 7.4 };
       const drag = { on: false, x: 0, y: 0, idleUntil: 0 };
       const v = new THREE.Vector3();
 
       const place = (time: number) => {
-        const sway = control.current.reduce || performance.now() < drag.idleUntil || drag.on ? 0 : Math.sin(time * 0.00022) * 0.45;
-        const az = view.az + sway;
+        const sway = control.current.reduce || performance.now() < drag.idleUntil || drag.on ? 0 : Math.sin(time * 0.00022) * 0.22;
+        const az = Math.min(AZ_RANGE[1], Math.max(AZ_RANGE[0], view.az + sway));
         camera.position.set(
           target.x + view.radius * Math.sin(view.pol) * Math.sin(az),
           target.y + view.radius * Math.cos(view.pol),
@@ -211,12 +195,12 @@ export function LocationScene({ active }: Props) {
       const render = (time = performance.now()) => {
         place(time);
         const k = (time % 2400) / 2400;
-        pulse.scale.setScalar(0.4 + k * 1.5);
+        pulse.scale.setScalar(0.7 + k * 1.5);
         (pulse.material as import("three").MeshBasicMaterial).opacity = control.current.reduce ? 0.35 : 0.8 * (1 - k);
         renderer.render(scene, camera);
         const lab = label.current;
         if (lab) {
-          v.set(BX, 2.05, BZ).project(camera);
+          v.set(0, 2.4, 0).project(camera);
           lab.style.transform = `translate(${((v.x + 1) / 2) * el.clientWidth}px, ${((1 - v.y) / 2) * el.clientHeight}px) translate(-50%, -100%)`;
         }
       };
@@ -227,7 +211,7 @@ export function LocationScene({ active }: Props) {
         if (!w || !h) return;
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
-        view.radius = w / h < 1 ? 8.4 : 5.8;
+        view.radius = w / h < 1 ? 10.5 : 7.4;
         camera.updateProjectionMatrix();
         render();
       };
@@ -270,7 +254,7 @@ export function LocationScene({ active }: Props) {
         const dy = e.clientY - drag.y;
         drag.x = e.clientX;
         drag.y = e.clientY;
-        view.az -= dx * 0.008;
+        view.az = Math.min(AZ_RANGE[1], Math.max(AZ_RANGE[0], view.az - dx * 0.008));
         view.pol = Math.min(1.25, Math.max(0.45, view.pol - dy * 0.005));
         drag.idleUntil = performance.now() + 4000;
         render();
@@ -301,7 +285,7 @@ export function LocationScene({ active }: Props) {
           const mat = m.material as import("three").Material | import("three").Material[] | undefined;
           (Array.isArray(mat) ? mat : mat ? [mat] : []).forEach((x) => x.dispose());
         });
-        [mapTex, fadeTex, glowTex].forEach((t) => t.dispose());
+        [groundTex, glowTex].forEach((t) => t.dispose());
         renderer.dispose();
         dom.remove();
       };
