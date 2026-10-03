@@ -7,6 +7,8 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  # Las cachés de compilación no se publican; que el escáner de secretos no las revise.
+  SECRETS_SCAN_OMIT_PATHS = "apps/web/.next/cache/**,apps/web/.netlify/.next/cache/**"
 
 # El runtime de Next.js de Netlify se aplica automáticamente (OpenNext adapter).
 #
