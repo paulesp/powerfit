@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { whopPlanFor } from "@/lib/whop";
 
 /**
  * Inicia el proceso de pago de una membresía: crea la membresía (pending) +
@@ -10,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function startMembershipCheckout(formData: FormData) {
   const planId = String(formData.get("plan_id") ?? "");
-  const provider = process.env.PAYPHONE_TOKEN ? "payphone" : "simulado";
+  const provider = whopPlanFor(planId) ? "whop" : process.env.PAYPHONE_TOKEN ? "payphone" : "simulado";
   const supabase = await createClient();
 
   const {

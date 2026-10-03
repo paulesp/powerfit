@@ -20,7 +20,7 @@ await db.exec(`
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
   alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `);
-for (const f of ["0001_profiles_and_roles", "0002_membresias_pagos_clases", "0003_checkout_rpc", "0004_checkout_cleanup", "0005_puestos_y_personal", "0006_cupo_por_tipo"]) {
+for (const f of ["0001_profiles_and_roles", "0002_membresias_pagos_clases", "0003_checkout_rpc", "0004_checkout_cleanup", "0005_puestos_y_personal", "0006_cupo_por_tipo", "0007_whop"]) {
   try { await db.exec(fs.readFileSync(MIG + f + ".sql", "utf8")); console.log("migración OK:", f); }
   catch (e) { console.log("MIGRACIÓN FALLÓ", f, e.message); process.exit(1); }
 }
@@ -118,6 +118,14 @@ ok("admin cambia el cupo de ciclismo a 70", (await as("admin", () => q("update p
 ok("socio NO puede cambiarlo", (await as("c1", () => q("update public.class_types set default_capacity=5 where id='ciclismo' returning id"))).length === 0);
 ok("empleado NO puede cambiarlo", (await as("staff", () => q("update public.class_types set default_capacity=5 where id='ciclismo' returning id"))).length === 0);
 ok("no admite 0 ni más de 500", /check/.test(await as("admin", () => err(q("update public.class_types set default_capacity=0 where id='ciclismo'"))) ?? "") && /check/.test(await as("admin", () => err(q("update public.class_types set default_capacity=501 where id='ciclismo'"))) ?? ""));
+
+console.log("\n[Whop]");
+const wp = await as("c3", () => q("select public.create_membership_checkout('basica','whop') as id"));
+ok("checkout acepta el proveedor whop", (await q("select provider, status from public.payments where id=$1", [wp[0].id]))[0].provider === "whop");
+ok("proveedor desconocido sigue rechazado", /Proveedor no válido/.test(await as("c3", () => err(q("select public.create_membership_checkout('basica','cripto')"))) ?? ""));
+ok("webhook (service_role) activa y es idempotente", (await as("service", () => q("select status from public.confirm_payment($1,'pay_x','card')", [wp[0].id])))[0].status === "active"
+  && (await as("service", () => q("select status from public.confirm_payment($1,'pay_x','card')", [wp[0].id])))[0].status === "active");
+ok("el pago quedó con el id de Whop", (await q("select provider_tx_id from public.payments where id=$1", [wp[0].id]))[0].provider_tx_id === "pay_x");
 
 console.log(`\n${pass} pasaron, ${fail} fallaron`);
 process.exit(fail ? 1 : 0);

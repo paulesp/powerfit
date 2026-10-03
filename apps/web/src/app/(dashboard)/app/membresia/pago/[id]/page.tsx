@@ -4,17 +4,22 @@ import { notFound } from "next/navigation";
 import { formatUSD } from "@powerfit/shared";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { whopPlanFor, siteUrl } from "@/lib/whop";
 import { confirmSimulatedPayment } from "../../actions";
+import { WaitForPayment, WhopCheckout } from "./whop-checkout";
 
 export const metadata: Metadata = { title: "Pago" };
 
 export default async function PagoPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ status?: string }>;
 }) {
   const profile = await requireRole();
   const { id } = await params;
+  const { status: returned } = await searchParams;
 
   const supabase = await createClient();
   const { data: payment } = await supabase
@@ -53,6 +58,7 @@ export default async function PagoPage({
   }
 
   const usesPayphone = payment.provider === "payphone";
+  const whopPlan = payment.provider === "whop" && membership?.plan_id ? whopPlanFor(membership.plan_id) : null;
 
   return (
     <div className="max-w-md">
@@ -68,7 +74,24 @@ export default async function PagoPage({
         <p className="mt-2 text-xs text-muted">Acceso por 30 días · renovable</p>
       </div>
 
-      {usesPayphone ? (
+      {whopPlan ? (
+        returned === "succeeded" ? (
+          <WaitForPayment />
+        ) : (
+          <>
+            {returned === "failed" || returned === "canceled" ? (
+              <p className="mt-6 rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
+                El pago no se completó. Puedes intentarlo de nuevo.
+              </p>
+            ) : null}
+            <WhopCheckout
+              whopPlan={whopPlan}
+              paymentId={payment.id}
+              returnUrl={`${siteUrl()}/app/membresia/pago/${payment.id}`}
+            />
+          </>
+        )
+      ) : usesPayphone ? (
         <div className="mt-6 rounded-xl border border-border bg-surface-2 p-4 text-sm text-muted">
           Integración con PayPhone pendiente de las credenciales del comercio
           (RUC del gimnasio). En cuanto estén, aquí aparece el botón de PayPhone

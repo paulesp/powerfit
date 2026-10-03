@@ -1,0 +1,44 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { WhopElements, Checkout, CheckoutElement } from "@whop/elements-react";
+import { loadWhop } from "@whop/elements";
+
+/**
+ * Cobro con Whop (tarjeta, Apple Pay, Google Pay, PayPal). La membresía se activa
+ * con el webhook; aquí solo mostramos el cobro y esperamos la confirmación.
+ */
+export function WhopCheckout({
+  whopPlan,
+  paymentId,
+  returnUrl,
+}: {
+  whopPlan: string;
+  paymentId: string;
+  returnUrl: string;
+}) {
+  return (
+    <div className="mt-6 rounded-2xl border border-border bg-white p-4 text-black">
+      <WhopElements elements={loadWhop()}>
+        <Checkout plan={whopPlan} returnUrl={returnUrl} metadata={{ payment_id: paymentId }}>
+          <CheckoutElement />
+        </Checkout>
+      </WhopElements>
+    </div>
+  );
+}
+
+/** Tras volver de Whop, el webhook puede tardar unos segundos: refresca hasta ver el pago. */
+export function WaitForPayment() {
+  const router = useRouter();
+  useEffect(() => {
+    const t = setInterval(() => router.refresh(), 2500);
+    return () => clearInterval(t);
+  }, [router]);
+  return (
+    <div className="mt-6 rounded-xl border border-border bg-surface-2 p-4 text-sm text-muted">
+      Confirmando tu pago… esto toma unos segundos.
+    </div>
+  );
+}
