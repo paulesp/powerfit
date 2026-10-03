@@ -5,6 +5,9 @@
   Negro base + naranja de acento. UI oscura por defecto.
 */
 :root {
+  /* El sitio es oscuro: sin esto Safari pinta un fondo blanco detrás de los iframes
+     oscuros (el cobro de Whop) y los controles nativos salen claros. */
+  color-scheme: dark;
   --background: #070707;
   --surface: rgba(255, 255, 255, 0.045);
   --surface-2: rgba(255, 255, 255, 0.08);

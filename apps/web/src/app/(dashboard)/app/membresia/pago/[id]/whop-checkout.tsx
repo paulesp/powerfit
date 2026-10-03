@@ -11,7 +11,7 @@ import { loadWhop } from "@whop/elements";
  * En pantallas angostas la cabecera del cobro de Whop (nombre del negocio + enlace del
  * código promocional) no cabe y el nombre se parte letra por letra; su estilo interno no
  * se puede cambiar, así que se le da el ancho de diseño que necesita (MIN_LAYOUT) y se
- * reduce con `zoom` para que quepa en la pantalla.
+ * reduce con `transform: scale` para que quepa en la pantalla.
  * El correo va fijo: es la pista para reconocer al socio en las renovaciones.
  */
 /** Ancho (px) que necesita la cabecera del cobro de Whop para no partirse. */
@@ -32,49 +32,69 @@ export function WhopCheckout({
   returnUrl: string;
   promoCode?: string;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ scale: 1, height: 0 });
   useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const fit = () =>
-      setZoom(Math.max(0.62, Math.min(1, el.offsetWidth / MIN_LAYOUT)));
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    const measure = () => {
+      const scale = Math.max(0.62, Math.min(1, o.clientWidth / MIN_LAYOUT));
+      setFit({ scale, height: i.offsetHeight * scale });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(o);
+    ro.observe(i);
     return () => ro.disconnect();
   }, []);
 
+  // Se escala con transform (no con `zoom`: Chrome y Safari lo interpretan distinto y en
+  // Safari el cobro quedaba con un ancho equivocado).
   return (
-    <div
-      ref={box}
-      className="mt-6 rounded-2xl border border-border bg-surface p-1.5 sm:p-4"
-    >
-      <div style={{ zoom }}>
-        <WhopElements
-          elements={loadWhop()}
-          locale="es"
-          appearance={{
-            theme: {
-              appearance: "dark",
-              accentColor: "orange",
-              grayColor: "sand",
-            },
+    <div className="mt-6 rounded-2xl border border-border bg-surface p-1.5 sm:p-4">
+      <div
+        ref={outer}
+        style={{
+          width: "100%",
+          height: fit.height || undefined,
+          overflow: "hidden",
+        }}
+      >
+        <div
+          ref={inner}
+          style={{
+            width: `${100 / fit.scale}%`,
+            transform: `scale(${fit.scale})`,
+            transformOrigin: "top left",
           }}
         >
-          <Checkout
-            key={promoCode ?? "sin-codigo"}
-            plan={whopPlan}
-            returnUrl={returnUrl}
-            promoCode={promoCode}
-            metadata={{ payment_id: paymentId, profile_id: profileId }}
+          <WhopElements
+            elements={loadWhop()}
+            locale="es"
+            appearance={{
+              theme: {
+                appearance: "dark",
+                accentColor: "orange",
+                grayColor: "sand",
+              },
+            }}
           >
-            <CheckoutElement
-              buyerEmail={email ?? undefined}
-              lockBuyerEmail={Boolean(email)}
-            />
-          </Checkout>
-        </WhopElements>
+            <Checkout
+              key={promoCode ?? "sin-codigo"}
+              plan={whopPlan}
+              returnUrl={returnUrl}
+              promoCode={promoCode}
+              metadata={{ payment_id: paymentId, profile_id: profileId }}
+            >
+              <CheckoutElement
+                buyerEmail={email ?? undefined}
+                lockBuyerEmail={Boolean(email)}
+              />
+            </Checkout>
+          </WhopElements>
+        </div>
       </div>
     </div>
   );
