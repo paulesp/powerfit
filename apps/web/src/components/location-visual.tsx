@@ -33,8 +33,9 @@ export function LocationVisual() {
             />
             {/* Sin dominant-baseline: Safari lo aplica distinto en el <tspan> y subía «Fit». */}
             <text
-              x={ROOF.x - 78}
-              y={ROOF.y - 81}
+              x={ROOF.x + 22}
+              y={ROOF.y - 106}
+              textAnchor="middle"
               fill="#fff"
               fontSize="52"
               fontWeight="700"
