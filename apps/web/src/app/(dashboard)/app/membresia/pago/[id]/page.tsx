@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { formatUSD } from "@powerfit/shared";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +21,8 @@ export default async function PagoPage({
   const { id } = await params;
   const { status: returned, promo } = await searchParams;
   // Código de descuento de Whop (p. ej. para pruebas): /app/membresia/pago/<id>?promo=CODIGO
-  const promoCode = promo && /^[A-Za-z0-9_-]{3,40}$/.test(promo) ? promo : undefined;
+  const promoCode =
+    promo && /^[A-Za-z0-9_-]{3,40}$/.test(promo) ? promo : undefined;
 
   const supabase = await createClient();
   const {
@@ -45,13 +46,15 @@ export default async function PagoPage({
     (membership?.plans as unknown as { name: string } | null)?.name ??
     "Membresía";
 
+  // Acabas de pagar y ya está confirmado: a tu cuenta, con el aviso de bienvenida.
+  if (payment.status === "paid" && returned === "succeeded")
+    redirect("/app?bienvenido=1");
+
   if (payment.status === "paid") {
     return (
       <div className="max-w-md">
         <h1 className="display text-3xl">Pago confirmado</h1>
-        <p className="mt-3 text-muted">
-          Tu plan {planName} ya está activo.
-        </p>
+        <p className="mt-3 text-muted">Tu plan {planName} ya está activo.</p>
         <Link
           href="/app"
           className="pressable mt-6 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground hover:bg-brand-hover"
@@ -63,7 +66,10 @@ export default async function PagoPage({
   }
 
   const usesPayphone = payment.provider === "payphone";
-  const whopPlan = payment.provider === "whop" && membership?.plan_id ? whopPlanFor(membership.plan_id) : null;
+  const whopPlan =
+    payment.provider === "whop" && membership?.plan_id
+      ? whopPlanFor(membership.plan_id)
+      : null;
 
   return (
     <div className="max-w-md">
@@ -76,7 +82,9 @@ export default async function PagoPage({
             {formatUSD(payment.amount_usd)}
           </span>
         </div>
-        <p className="mt-2 text-xs text-muted">Acceso por 30 días · se renueva cada mes</p>
+        <p className="mt-2 text-xs text-muted">
+          Acceso por 30 días · se renueva cada mes
+        </p>
       </div>
 
       {whopPlan ? (

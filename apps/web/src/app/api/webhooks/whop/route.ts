@@ -7,10 +7,13 @@ export const dynamic = "force-dynamic";
 
 type WhopPayment = {
   id: string;
-  plan_id: string | null;
+  plan_id?: string | null;
+  plan?: { id?: string | null } | null;
   membership_id?: string | null;
+  membership?: { id?: string | null } | null;
   customer_email?: string | null;
-  metadata: Record<string, unknown> | null;
+  user?: { email?: string | null } | null;
+  metadata?: Record<string, unknown> | null;
   payment_method_type?: string | null;
 };
 type WhopEvent = { type: string; data: WhopPayment };
@@ -31,24 +34,40 @@ export async function POST(request: NextRequest): Promise<Response> {
   const payload = await request.text();
   let event: WhopEvent;
   try {
-    event = unwrapWebhook<WhopEvent>(payload, { headers: Object.fromEntries(request.headers), key });
+    event = unwrapWebhook<WhopEvent>(payload, {
+      headers: Object.fromEntries(request.headers),
+      key,
+    });
   } catch {
     return new Response("firma inválida", { status: 401 });
   }
-  if (event.type !== "payment.succeeded") return new Response("ignorado", { status: 200 });
+  if (event.type !== "payment.succeeded")
+    return new Response("ignorado", { status: 200 });
 
   const payment = event.data;
-  const plan = powerfitPlanFor(payment.plan_id);
+  const whopPlanId = payment.plan_id ?? payment.plan?.id ?? null;
+  console.log("whop: payment.succeeded", {
+    pay: payment.id,
+    plan: whopPlanId,
+    keys: Object.keys(payment).slice(0, 40),
+  });
+  const plan = powerfitPlanFor(whopPlanId);
   if (!plan) {
-    console.error("whop: plan de Whop desconocido", { whopPlan: payment.plan_id });
+    console.error("whop: plan de Whop desconocido", { whopPlan: whopPlanId });
     return new Response("plan desconocido", { status: 200 });
   }
   const method = METHOD[payment.payment_method_type ?? ""] ?? "card";
-  const whopMembership = payment.membership_id ?? null;
-  const metaPayment = typeof payment.metadata?.payment_id === "string" ? payment.metadata.payment_id : null;
-  const metaProfile = typeof payment.metadata?.profile_id === "string" && UUID.test(payment.metadata.profile_id)
-    ? payment.metadata.profile_id
-    : null;
+  const whopMembership =
+    payment.membership_id ?? payment.membership?.id ?? null;
+  const metaPayment =
+    typeof payment.metadata?.payment_id === "string"
+      ? payment.metadata.payment_id
+      : null;
+  const metaProfile =
+    typeof payment.metadata?.profile_id === "string" &&
+    UUID.test(payment.metadata.profile_id)
+      ? payment.metadata.profile_id
+      : null;
 
   const admin = createAdminClient();
 
@@ -60,19 +79,37 @@ export async function POST(request: NextRequest): Promise<Response> {
       .eq("id", metaPayment)
       .maybeSingle();
     if (row && row.provider === "whop" && row.status === "pending") {
-      const { data: membership } = await admin.from("memberships").select("plan_id").eq("id", row.reference_id).maybeSingle();
+      const { data: membership } = await admin
+        .from("memberships")
+        .select("plan_id")
+        .eq("id", row.reference_id)
+        .maybeSingle();
       if (!membership || membership.plan_id !== plan) {
-        console.error("whop: el plan cobrado no coincide con el elegido", { metaPayment, plan });
+        console.error("whop: el plan cobrado no coincide con el elegido", {
+          metaPayment,
+          plan,
+        });
         return new Response("plan no coincide", { status: 200 });
       }
-      const { error } = await admin.rpc("confirm_payment", { p_payment_id: metaPayment, p_provider_tx: payment.id, p_method: method });
+      const { error } = await admin.rpc("confirm_payment", {
+        p_payment_id: metaPayment,
+        p_provider_tx: payment.id,
+        p_method: method,
+      });
+      console.log("whop: confirm_payment", {
+        metaPayment,
+        error: error?.message ?? null,
+      });
       if (error) {
         console.error("whop: confirm_payment falló", error.message);
         return new Response("error", { status: 500 });
       }
       if (whopMembership) {
         // Para reconocer las renovaciones de esta suscripción.
-        await admin.from("memberships").update({ whop_membership_id: whopMembership }).eq("id", row.reference_id);
+        await admin
+          .from("memberships")
+          .update({ whop_membership_id: whopMembership })
+          .eq("id", row.reference_id);
       }
       return new Response("OK", { status: 200 });
     }
@@ -81,7 +118,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   // 2) Renovación (o primer cobro ya registrado): idempotente por id de pago de Whop.
   const { error } = await admin.rpc("whop_activate", {
     p_profile: metaProfile,
-    p_email: payment.customer_email ?? null,
+    p_email: payment.customer_email ?? payment.user?.email ?? null,
     p_whop_membership: whopMembership,
     p_plan: plan,
     p_tx: payment.id,
@@ -90,7 +127,9 @@ export async function POST(request: NextRequest): Promise<Response> {
   if (error) {
     console.error("whop: whop_activate falló", error.message);
     // Socio no identificable: reintentar no ayuda, se revisa a mano en el panel de Whop.
-    return new Response("error", { status: /No se encontró/.test(error.message) ? 200 : 500 });
+    return new Response("error", {
+      status: /No se encontró/.test(error.message) ? 200 : 500,
+    });
   }
   return new Response("OK", { status: 200 });
 }

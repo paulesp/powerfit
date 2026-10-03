@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { WhopElements, Checkout, CheckoutElement } from "@whop/elements-react";
 import { loadWhop } from "@whop/elements";
 
@@ -32,6 +32,8 @@ export function WhopCheckout({
   returnUrl: string;
   promoCode?: string;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ scale: 1, height: 0 });
@@ -83,6 +85,11 @@ export function WhopCheckout({
           >
             <Checkout
               key={promoCode ?? "sin-codigo"}
+              onComplete={(p) => {
+                // Aviso del navegador solo para MOSTRAR la espera; la membresía la activa el webhook.
+                if (p.result === "payment")
+                  router.replace(`${pathname}?status=succeeded`);
+              }}
               plan={whopPlan}
               returnUrl={returnUrl}
               promoCode={promoCode}
